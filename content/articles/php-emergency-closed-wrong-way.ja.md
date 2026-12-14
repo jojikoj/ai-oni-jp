@@ -6,9 +6,11 @@ order: -20261101
 title: サイトを緊急で閉じた夜、AIの「閉じました」は閉じていなかった
 author: 中島高次
 excerpt: WordPressの中でサイトを閉じても、PHPの脆弱性は防げない。AIの「閉じました」が閉じていなかった夜の話と、同じ週に外した4つの判断、今日のうちに制作会社へ聞いておくことを書く。
-meta_desc: AIがWordPressの中で閉じたサイトは、PHPの脆弱性を防げる形では閉じていなかった。お客さんへの誤った断言など、緊急対応で外した5つの判断と、今日のうちに制作会社へ聞いておくことを書く。
-seo_title: PHP脆弱性の緊急対応、AIの「閉じました」は閉じていなかった
+meta_desc: PHPの脆弱性に対応した夜、AIの報告と実際のサイトの状態に食い違いがありました。緊急時に制作会社へ何を確認すべきか、現場の判断を振り返ります。
+seo_title: WordPressの緊急停止をAIに任せて起きた5つの判断ミス
 image_prompt: Back view of a Japanese man in his 40s in a plain white shirt sitting alone at a desk in a small office after hours, one hand on the back of his neck, looking at a laptop seen from behind so its screen is hidden, white walls and ceiling lights fully on, window showing deep blue dusk sky, no text, no logos
+related: sns-crosspost-only-one-published ai-left-windows-open
+updated: 2026-12-14
 ---
 ホームページを動かすPHPというプログラムに、重大な欠陥（脆弱性）が見つかった夜、AIに「サイトを閉じて」と頼んだ。ほどなく「閉じました」と報告が来た。中身を読んで、私は「意味ない」とだけ返した。
 

@@ -1392,7 +1392,7 @@ a.tag-hash:hover { color: var(--accent-ink); text-decoration: underline; }
   /* 幅が狭いときに切り落とすのは左の余白側。鬼は残す。 */
   background-position: right center;
   background-repeat: no-repeat;
-  margin-bottom: 28px;
+  margin-bottom: 0;
 }
 .hero-band-inner {
   position: relative;
@@ -1738,3 +1738,48 @@ h1, h2, h3 {
 .author-box p { margin: 0; color: var(--text-2); font-size: .9rem; line-height: 1.8; }
 .author-box .author-box-name { color: var(--text); font-weight: 700; margin-bottom: 6px; }
 .article-meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 読者の目的から選ぶ入口 */
+.entry-paths { display:grid; grid-template-columns:repeat(4,1fr); border-bottom:1px solid var(--line); background:var(--surface) }
+.entry-paths a { padding:20px clamp(12px,1.6vw,24px); border-right:1px solid var(--line); display:grid; gap:3px; align-content:center }
+.entry-paths a:hover, .entry-paths a:focus-visible { background:var(--accent-soft) }
+.entry-paths strong { color:var(--accent-ink); font-size:clamp(1rem,1.4vw,1.22rem) }
+.entry-paths span { color:var(--text-2); font-size:.86rem }
+.sec-head h2 { margin:0 }
+.section.hub { padding-top:32px }
+.hub .hub-featured { margin:0; max-width:900px }
+.hub-list + .btn { margin-top:20px; white-space:normal }
+.hub .hub-list a { color:var(--accent-ink) }
+.hub .hub-list a:hover { text-decoration:underline }
+.hub .hub-excerpt { display:block; color:var(--text-2); margin:4px 0 10px }
+.article-body.prose { max-width:760px; overflow-wrap:anywhere }
+.prose table { display:block; max-width:100%; overflow-x:auto }
+.prose th, .prose td { min-width:5em }
+.prose th:last-child, .prose td:last-child { min-width:11em }
+
+/* 試算 */
+.roi { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:clamp(20px,3.4vw,52px); max-width:1120px; align-items:start }
+.roi h2 { font-size:1.23rem; margin:0 0 10px }
+.roi p { margin:8px 0 16px; line-height:1.7; color:var(--text-2); font-size:.92rem }
+.roi label { display:grid; grid-template-columns:minmax(0,1fr) 7.5em 1.3em; align-items:center; gap:8px; margin:12px 0; font-size:.91rem; font-weight:600 }
+.roi input { font:inherit; font-size:16px; min-width:0; width:100%; text-align:right; padding:9px 6px; background:var(--surface); border-radius:7px; border:1px solid var(--line-strong); color:var(--text) }
+.roi input:focus { outline:2px solid var(--accent); outline-offset:1px }
+.roi-summary { scroll-margin:78px; padding:clamp(18px,2.4vw,32px); background:var(--surface); border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:var(--r-md); box-shadow:var(--sh-2); overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.roi-summary strong { display:block; font-size:clamp(1.8rem,3vw,2.6rem); letter-spacing:-.03em; color:var(--accent-ink); line-height:1.3 }
+.roi-summary dl div { display:flex; justify-content:space-between; padding:13px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:3px 10px }
+.roi-summary dd { margin:0; font-weight:700 }
+.roi-summary .btn { width:100%; margin-top:12px }
+@media(min-width:791px) and (max-width:1100px) {
+  .entry-paths { grid-template-columns:repeat(2,1fr) }
+  .entry-paths a { border-bottom:1px solid var(--line) }
+}
+@media(max-width:790px) {
+  .roi { grid-template-columns:1fr }
+  .entry-paths { grid-template-columns:1fr }
+  .entry-paths a { padding:12px 18px; border-top:1px solid var(--line); display:flex; align-items:center; gap:10px; justify-content:space-between }
+  .entry-paths span { text-align:right; font-size:.77rem }
+  .entry-paths strong { font-size:.92rem }
+}
+@media(max-width:420px) {
+  .roi label { grid-template-columns:minmax(0,1fr) 6.3em 1.1em; font-size:.84rem }
+}

@@ -7,8 +7,10 @@ title: AI導入で当社が実際にやらかした12件 — 失敗が起きた7
 author: 中島高次
 excerpt: AIの失敗事例は他社の話として語られがちですが、この記事は全部自分の話です。株式会社TOEがAI開発とAI活用支援を事業としながら、自社で実際に起こした12件（553件中414件の処理失敗、17本中16本に誤り、実行0通、停止に気づかず、自社のAI認知スコア10点）を7か所に分類し、先に決めておけば防げたことを整理しました。
 updated: 2026-12-14
-meta_desc: AI開発を事業とする株式会社TOEが、自社で実際に起こしたAI導入の失敗12件（処理414件の失敗、17本中16本に誤り、停止に気づかず）を7か所に分類し、先に決めておけば防げたことを書きました。
+meta_desc: AIで処理した553件のうち414件が失敗し、別の自動処理も止まりました。TOEの失敗12件を、対象業務の選び方や稼働確認など7つの観点で振り返ります。
 image_prompt: A plain workshop floor with a dropped spanner lying beside a shallow oil stain, wiped but still visible, flat overhead daylight, nothing else in frame, no people, absolutely no text no letters no numbers no labels no markings anywhere in the frame, documentary photography, realistic, professional photograph, candid, avoid AI art
+seo_title: 中小企業のAI導入で起きた失敗12件と再発防止策
+related: batch-414-failure sns-crosspost-only-one-published jissen-mitsumori-agent
 ---
 **結論から**：AIの失敗事例は他社の話として語られがちですが、この記事は**全部自分の話**です。株式会社TOEはAI開発とAI活用支援を事業としながら、自社で**12件**の失敗を記録しています。処理を**553件中414件（75%）失敗**させ、AIに書かせた記事は**17本中16本に誤り**があり、作った決裁の仕組みは**実行0通**、自動化は**止まっても誰も気づかず**、自社のAI認知スコアを測ったら**100点中10点**でした。失敗が起きた場所は**7か所**に分けられ、そのどれも技術の問題ではなく、**先に決めていなかったこと**が原因でした。
 

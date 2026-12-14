@@ -2,12 +2,14 @@
 tag: AI実践室
 date: 2026-07-20
 order: -20260720
-title: なぜ会話履歴を同期しないのか — 複数のPCとiPhoneで「最後の作業」に戻るために自動生成している2つのファイル
+title: Claude Codeの作業を別のMacやiPhoneで再開するために残す2つのファイル
 author: 中島高次
 excerpt: 弊社はClaude Codeを複数のMacとiPhoneから使っていますが、会話履歴はあえて同期していません。代わりにhookで自動生成する「続き.md」と会話メモの2ファイルで作業を再開します。実際のスクリプトを開いて、その中身と割り切りを書きました。
 updated: 2026-12-14
-seo_title: なぜ会話履歴を同期しないのか — 復帰用の2ファイル
+seo_title: Claude Codeの作業を複数のMacとiPhoneで引き継ぐ方法
 image_prompt: A Japanese man in his forties sitting down at a desk with two laptops in a small office, one screen showing a plain text checklist, morning light, documentary style, realistic, professional photograph, candid, avoid AI art
+meta_desc: Claude Codeの会話履歴を同期せずに別の端末から作業を再開する方法。Gitの更新履歴と会話の要点から、次に開く案件と作業を確認できるようにしました。
+related: ai-left-windows-open sns-crosspost-only-one-published
 ---
 株式会社TOEでは、AIコーディング環境のClaude Codeを複数のMacとiPhoneから使っています。先に結論を書きます。**会話履歴のファイルは、あえてマシン間で同期していません。** 代わりに、全案件の「次の一手」をgit履歴順に並べた1枚のボードと、各会話の要点メモを、hook（決まったタイミングで自動実行される仕組み）で生成しています。「会話の続き」ではなく「作業の続き」を復元する設計です。
 

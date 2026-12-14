@@ -8,6 +8,9 @@ title: AI検索対策を売る会社が自社を測ったら10点だった — �
 author: 中島高次
 excerpt: 自社サイトのAI可視性を測ったところ100点満点中10点、判定は「AIに認識されていません」でした。AIが根拠にしていたのは同じ名前の別サービスばかりで、当サイトは参照元に一つも入っていません。何が起きていたのか、調べて分かった原因と、その日のうちに直したことを実測値のまま公開します。
 image_prompt: Two identical white ceramic name-card holders standing side by side on a plain wooden desk, both holding blank unprinted white cards, one card lit by window light and the other in shadow, shallow depth of field, a closed laptop pushed to the back of the desk, no people, absolutely no text no letters no numbers no charts no writing anywhere in the frame, blank surfaces only, documentary photography, realistic, professional photograph, candid, avoid AI art
+seo_title: AI検索に自社が出ない原因は？ 同名サービスとの混同を調査
+meta_desc: 自社のAI検索チェックで10点だった「AIの鬼」。回答の参照元6件を調べ、同名の別サービスとの混同とFAQの誤りに気づきました。修正内容と未検証の点を分けて報告します。
+related: toe-ctr-zero-clicks toe-fix-worked-70percent
 ---
 **結論から**：AI検索での見え方を調べるサービスを持っている当社が、自社サイトを同じ道具で測ったところ、**AI認知スコアは100点中10点、判定は「AIに認識されていません」**でした。AIが説明の根拠にしていたのは、同じ「AIの鬼」という名前を使う**別の会社のサービスや、AIイラスト作家の投稿**ばかりで、当サイト（ai-oni.com）は参照元に一つも入っていませんでした。名前が競合しているとき、記事を増やすより先にやるべきことがあります。
 
@@ -106,6 +109,10 @@ AI検索だけの問題だと思っていましたが、通常のGoogle検索で
 正直に書いておくと、**この記事を書いている時点で、直した効果は測れていません。** AIが参照するデータは即座には更新されないため、今日の変更が反映されたかどうかは今日中には分かりません。
 
 同じツールで再測定して、点数が動いたかどうかを追って公開します。動かなければ、それも書きます。
+
+## 同じ名前の会社が出てきたら
+
+[無料のAI検索チェック](../../check/)で、まず社名だけ、次に主力サービス名を加えて調べてみてください。点数を見る前に、参照元に自社サイトがあるか、所在地と事業内容が一致するかを確認します。答えは変わるため、比較するときは入力した言葉と測定日も残します。
 
 ## まとめ
 

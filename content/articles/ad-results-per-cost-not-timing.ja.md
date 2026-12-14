@@ -6,9 +6,11 @@ order: -20261120
 title: 「申し込みは直前に集中」とAIは書いた。お金を使った時期をなぞっただけだった
 author: 中島高次
 excerpt: 提案書の根拠にAIが出した「申し込みの9割強は直前に集中」。実は、その時期に広告費を多く使っていただけだった。使った金額あたりで比べ直すと、別の数字が出てきた。
-meta_desc: 過去の広告実績から「申し込みは直前に集中する」とAIが結論づけた。だが実際は、その時期に広告費を多く使っていただけだった。件数を並べるのをやめ、使った金額あたりで比べ直した経緯と、広告の報告を受け取ったときに聞くことを書く。
-seo_title: 広告の「直前に集中」はAIの読み違いだった
+meta_desc: 「直前に申し込みが集中した」とAIが提案。時期別の広告費を並べると、件数だけでは判断できないことが分かりました。予算を決める前に確かめたい比較方法を紹介します。
+seo_title: AIで広告効果を分析するときの落とし穴｜申込数と広告費
 image_prompt: Japanese person at a bright office desk holding a printed bar chart with a pen, pausing to circle one bar, hands and paper only, face not shown, laptop screen angled away, natural daylight, no readable text, no text, no logos
+related: toe-ctr-zero-clicks ai-failure-cases-own
+updated: 2026-12-14
 ---
 AIが作った提案書に、こう書いてあった。「前回、参加の申し込みの92%は、催しの直前4週間に集まりました。今回も直前に予算を厚くするのが効果的です」。数字が具体的で、言い切りも気持ちいい。私は「なるほど」とうなずいて、次のページへ進みかけた。
 

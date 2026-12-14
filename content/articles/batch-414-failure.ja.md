@@ -8,6 +8,9 @@ author: 中島高次
 excerpt: 自社メディアの記事要約を一括処理したところ、553件のうち414件が失敗しました。原因は「使うAIモデルを指定しなかった」こと。何が起き、どう仕組みに落としたかを、実際のコードとログで公開します。
 updated: 2026-12-14
 image_prompt: A single monitor on a desk filled with a long scrolling terminal log, an empty chair pushed back from the desk, a cold cup of coffee beside the keyboard, dim office late at night
+seo_title: AIの一括処理で553件中414件が失敗した原因と対策
+meta_desc: AIで記事を一括要約したら、モデルの指定漏れで553件中414件が失敗し、別の処理も停止。ログから分かった原因と、再発を防ぐために入れた5つの対策を紹介します。
+related: ai-failure-cases-own toe-fix-worked-70percent
 ---
 **結論から**：553件の一括処理のうち**414件（75%）が失敗**しました。原因は「どのAIモデルを使うか」をスクリプトに書き忘れたことだけです。上位モデルが使われて利用枠を食い潰し、社長本人の作業と、動いていた分析処理3本まで巻き添えで止まりました。**外部APIの従量課金は使っていないので請求は増えていません。** 失ったのは処理時間です。再発防止に入れた5つの仕組みは、どれも「気をつける」ではなく「**気をつけなくても事故らない**」形にすることを狙っています。
 
