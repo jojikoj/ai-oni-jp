@@ -13,7 +13,7 @@
   <title>{% block title %}{{ site_name }}{% endblock %}{{ title_suffix }}</title>
   {% from "macros.html" import service_cta %}
   <meta name="description" content="{{ page_description or site_description }}">
-  <link rel="canonical" href="{{ canonical }}">
+  {% if not noindex %}<link rel="canonical" href="{{ canonical }}">{% endif %}
   {% if active == 'home' %}
   {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
   {% if bing_msvalidate %}<meta name="msvalidate.01" content="{{ bing_msvalidate }}">{% endif %}

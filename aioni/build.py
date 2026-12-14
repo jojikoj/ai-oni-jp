@@ -22,7 +22,7 @@ import re
 import shutil
 import time
 import sys
-from datetime import datetime, timezone
+from datetime import timedelta, datetime, timezone
 from pathlib import Path
 
 import markdown
@@ -336,14 +336,38 @@ def _iter_article_sources(lang: str):
         yield slug, meta, body
 
 
-def _unlink_retired(html: str, retired_slugs: set[str]) -> str:
-    """外した記事への <a> をアンカーテキストだけにする（404 への内部リンクを残さない）。"""
-    def _sub(m: re.Match) -> str:
-        return m.group(2) if m.group(1) in retired_slugs else m.group(0)
+_MD_LINK = re.compile(r"\[([^\]]+)\]\((?:https?://ai-oni\.(?:com|jp))?(?:/articles/|\.\./)([a-z0-9\-]+)/?[^)]*\)")
 
-    return re.sub(
-        r'<a\s[^>]*href="(?:https?://ai-oni\.com)?/?(?:\.\./)*(?:articles/)?([a-z0-9\-]+)/?[^"]*"[^>]*>(.*?)</a>',
-        _sub, html, flags=re.S)
+
+def prune_missing_md_links(body: str, published: set[str]) -> str:
+    """本文（Markdown）から、サイトに無い記事へのリンクを片付ける。
+
+    - 「（[A](../a/)・[B](../b/)）」のようにリンクだけの括弧は、無い記事を抜き、全部無ければ括弧ごと消す
+    - 「- [A](../a/)」だけの行（関連記事の一覧など）は、無い記事なら行ごと消す
+    - 文の中のリンクは、build 時に _unlink_missing が文字だけにする
+    """
+    def _paren(m: re.Match) -> str:
+        links = _MD_LINK.findall(m.group(1))
+        if not links:
+            return m.group(0)
+        keep = [f"[{t}](../{slug}/)" for t, slug in links if slug in published]
+        return f"（{'・'.join(keep)}）" if keep else ""
+    body = re.sub(r"（((?:\s*\[[^\]]+\]\([^)]+\)\s*[・、/／と]?\s*)+)）", _paren, body)
+    out = []
+    for line in body.split("\n"):
+        m = re.match(r"^\s*[-*]\s+" + _MD_LINK.pattern + r"(.*)$", line)
+        if m and m.group(2) not in published:
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def _unlink_missing(html: str, published: set[str]) -> str:
+    """サイトに無い記事への <a> をアンカーテキストだけにする（404 への内部リンクを残さない）。"""
+    def _sub(m: re.Match) -> str:
+        return m.group(0) if m.group(1) in published else m.group(2)
+    return re.sub(r'<a\s[^>]*href="(?:https?://ai-oni\.(?:com|jp))?(?:/articles/|\.\./)([a-z0-9\-]+)/?[^"]*"[^>]*>(.*?)</a>',
+                  _sub, html, flags=re.S)
 
 
 def load_articles(lang: str) -> list[dict]:
@@ -356,6 +380,10 @@ def load_articles(lang: str) -> list[dict]:
     retired_slugs = {slug for slug, meta, _ in sources
                      if slug in config.RETIRED_SLUGS
                      or (isinstance(meta, dict) and meta.get("tag", "") in config.RETIRED_TAGS)}
+    today_iso = datetime.now(timezone.utc).astimezone().date().isoformat()
+    published = {slug for slug, meta, _ in sources
+                 if slug not in retired_slugs and isinstance(meta, dict)
+                 and not (meta.get("date") and str(meta.get("date")) > today_iso)}
     for slug, meta, body in sources:
         # frontmatter が閉じていない記事を slug タイトルで公開しない。
         # Neon の古い行を読んだ場合も同じ検査で公開を止める。
@@ -365,7 +393,7 @@ def load_articles(lang: str) -> list[dict]:
             continue
         tag = meta.get("tag", "")
         md.reset()
-        html = _unlink_retired(md.convert(body), retired_slugs)
+        html = _unlink_missing(md.convert(prune_missing_md_links(body, published)), published)
         cat = config.CATEGORY_BY_TAG.get(tag)
         # hero 指定が無い記事には、カテゴリに応じたイメージ写真を当てる。
         # 一覧でグレーの矩形が並ぶと、記事そのものが読まれなくなるため。
@@ -935,7 +963,7 @@ class Builder:
         # ニュースのタイルが個別ページへ飛ぶか配信元へ飛ぶか（macros.news_tile）
         self.env.globals["news_detail_pages"] = config.NEWS_DETAIL_PAGES
         self.now = datetime.now(timezone.utc)
-        self.build_time = self.now.strftime("%Y-%m-%d %H:%M UTC")
+        self.build_time = (self.now + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M JST")
         self.asset_ver = self._asset_version()
         self.year = self.now.year
         self.base_url = os.environ.get("SITE_BASE_URL", config.SITE_BASE_URL).rstrip("/")

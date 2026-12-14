@@ -83,7 +83,8 @@
   {{ sec_head('実践', 'AIの鬼 実践記録', rel ~ 'articles/', 'すべて見る') }}
   <div class="atile-grid">
     {{ article_tile(practice[0], rel, asset, 'lead') }}
-    {% for a in practice[1:6] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+    {% set n_small = 6 if practice|length > 6 else (3 if practice|length > 3 else practice|length - 1) %}
+    {% for a in practice[1:1 + n_small] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
   </div>
 </section>
 {% endif %}
@@ -127,7 +128,12 @@
 <section class="block naka-section">
   {{ sec_head('中身', '中の鬼', rel ~ 'naka/', 'すべて見る') }}
   <div class="atile-grid">
-    {% for a in naka[:6] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+    {# 3列の段に空きを出さない。3本未満は1本ずつ横長で、3本以上は3の倍数で出す。 #}
+    {% if naka|length < 3 %}
+    {% for a in naka %}{{ article_tile(a, rel, asset, 'lead') }}{% endfor %}
+    {% else %}
+    {% for a in naka[:(6 if naka|length >= 6 else 3)] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+    {% endif %}
   </div>
 </section>
 {% endif %}
