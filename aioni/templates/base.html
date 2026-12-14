@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# 外部リンクを踏んだとき、遷移先に渡すのはドメインまでにする（パスとクエリを渡さない）。
+     GitHub Pages は HTTPヘッダを設定できないので、ヘッダ相当を meta で指定する。
+     nosniff と X-Frame-Options は meta では効かず、GitHub Pages では打つ手がない。 #}
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  {# title_suffix は既定で " · AIの鬼"。トップだけは build.py が空を渡し、
+     ブロック側でブランド名を先頭に置いた完全なタイトルを組む。
+     指名検索「AIの鬼」でブランド名がタイトル末尾に埋まるのを避けるため。 #}
+  <title>{% block title %}{{ site_name }}{% endblock %}{{ title_suffix }}</title>
+  {% from "macros.html" import service_cta %}
+  <meta name="description" content="{{ page_description or site_description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  {% if active == 'home' %}
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}">{% endif %}
+  {% if bing_msvalidate %}<meta name="msvalidate.01" content="{{ bing_msvalidate }}">{% endif %}
+  {% endif %}
+  {# ページネーション2ページ目以降とソース別アーカイブは noindex, follow。
+     一覧の断片が検索結果に出ると読者は答えに着地できずCTRが落ち、
+     薄いページの量でサイト全体の評価も薄まる。リンクは辿らせるので
+     個別ページの発見性は落ちない（sitemap 側でも申告から外す）。 #}
+  {% block robots %}<meta name="robots" content="{% if noindex %}noindex, follow{% else %}index, follow, max-image-preview:large, max-snippet:-1{% endif %}">{% endblock %}
+  <!-- OGP -->
+  <meta property="og:type" content="{{ og_type or 'website' }}">
+  <meta property="og:site_name" content="{{ site_name }}">
+  <meta property="og:title" content="{% block og_title %}{{ site_name }}{% endblock %}">
+  <meta property="og:description" content="{{ page_description or site_description }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:locale" content="{{ 'ja_JP' if lang == 'ja' else 'en_US' }}">
+  {# 別言語版があるときだけ alternate を出す。日本語のみの現状で en_US を
+     名乗ると、存在しないページがあると申告することになる。 #}
+  {% if alternates|length > 1 %}
+  <meta property="og:locale:alternate" content="{{ 'en_US' if lang == 'ja' else 'ja_JP' }}">
+  {% endif %}
+  {# SNSに貼られたときの画像。
+     2026-08-01 まで全ページが static/img/ogp.png を指していたが、その
+     ファイルは存在せず404だった（配信元・ローカルとも無し）。つまり
+     X や Slack に貼っても画像が出ていなかった。
+     記事ページでは記事の写真を使う。全ページ同じ絵より、記事ごとに違う
+     写真が出る方がクリックされるうえ、実在するファイルなので確実に映る。
+     記事以外は最新記事の写真を共通で使う（og_fallback_image）。 #}
+  {% set og_img = share_image or og_fallback_image %}
+  {% if og_img %}
+  <meta property="og:image" content="{{ og_img }}">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="576">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ og_img }}">
+  {% else %}
+  <meta name="twitter:card" content="summary">
+  {% endif %}
+  <meta name="twitter:title" content="{{ self.og_title() }}">
+  <meta name="twitter:description" content="{{ page_description or site_description }}">
+  <!-- RSS -->
+  <link rel="alternate" type="application/rss+xml" title="{{ site_name }}"
+        href="{{ site_base_url }}/{{ '' if lang == 'ja' else 'en/' }}feed.xml">
+  {% if jsonld %}
+  <script type="application/ld+json">{{ jsonld|safe }}</script>
+  {% endif %}
+  {# 見出し用: Zen Kaku Gothic New の最太（900）。
+     日本語フォントは全字入れると数MBになるが、Google Fonts は
+     unicode-range で細かく分割配信するため、実際に使った字の分しか落ちてこない。
+
+     ただしこの「細かく分割」が曲者で、2026-08-01 に実回線相当
+     （4G・CPU4倍）で測ったところ、読み込みの遅いリソース上位14件が
+     すべてこのフォントの分割ファイルで、記事ページの FCP は 17.8秒だった。
+     この <link> は既定でレンダリングを止めるため、本文の表示自体が
+     フォント待ちになっていた（display=swap は「フォントが来るまで
+     代替フォントで描く」指定で、CSS 取得のブロックは防げない）。
+
+     media="print" で読み込ませ、onload で all に戻すと、CSS の取得が
+     レンダリングを止めなくなる。見た目は同じまま、本文が先に出る。
+     JS が無効な環境のために <noscript> で従来の形も残す。 #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" media="print" onload="this.media='all';this.onload=null"
+        href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@900&display=swap">
+  <noscript>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@900&display=swap">
+  </noscript>
+  <link rel="icon" href="{{ asset }}static/img/favicon.svg?v={{ asset_ver }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset }}static/css/style.css?v={{ asset_ver }}">
+  {# GA4。config.GA4_MEASUREMENT_ID が空なら1バイトも出力しない。
+     測定IDが決まったら config に入れてビルドし直すだけで全ページに入る。 #}
+  {% if ga4_id %}
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga4_id }}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    /* 社内からのアクセスに印を付ける。
+       GA4 の「内部トラフィックの定義」は除外したいIPを直接書く作りで、事務所の回線が
+       動的IPのため、ルーターが再起動するたびに黙って壊れる（2026-08-16 に実際に壊れ、
+       14.12.28.195 → 110.133.36.96 に変わったあと自分たちのアクセスが数字に混ざった）。
+       IPではなくブラウザ側に印を持たせれば、回線が変わっても壊れない。
+         印を付ける: 末尾に ?internal=1 を付けて一度開く
+         印を消す  : 末尾に ?internal=0 を付けて開く
+       印が付いたブラウザは traffic_type=internal を送るので、GA4 側の
+       「内部トラフィックを除外」フィルタがそのまま効く（フィルタは有効にしておくこと）。 */
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.has('internal')) {
+          if (q.get('internal') === '0') localStorage.removeItem('toe-internal');
+          else localStorage.setItem('toe-internal', '1');
+        }
+        if (localStorage.getItem('toe-internal') === '1') {
+          gtag('set', { traffic_type: 'internal' });
+        }
+      } catch (e) {}
+    })();
+    gtag('js', new Date());
+    gtag('config', '{{ ga4_id }}');
+  </script>
+  {% endif %}
+</head>
+<body data-lang="{{ lang }}">
+
+{#
+  左サイドバー固定レイアウト。
+  ロゴ・タグ導線・検索・縦ナビをサイドに寄せ、本文の横幅を最大限使う。
+  情報メディアでは上部ナビより縦ナビの方が項目を増やしても破綻しない。
+#}
+<div class="layout">
+
+  <aside class="sidebar" id="sidebar">
+    <a class="side-brand" href="{{ home_url }}">
+      <span class="side-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="40" height="40" fill="none"><path d="M8 7.5 L8 3.5 L11.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 7.5 L24 3.5 L20.5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="5.5" y="7.5" width="21" height="21" rx="4.5" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 18.5 L15 22 L21 13.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="side-name">{{ site_name }}</span>
+      <span class="side-tag">{{ t('brand.tagline') }}</span>
+    </a>
+
+    <form class="side-search" action="{{ rel }}search/" method="get" role="search">
+      <input type="search" name="q" placeholder="{{ t('side.search_ph') }}"
+             aria-label="{{ t('nav.search') }}">
+    </form>
+
+    {#
+      ナビの並び順は、そのままサイトの主張になる。
+      自社の実践記録を上に、集約データ（ニュース・論文）を「資料」として下に置く。
+      件数の多い集約を上に出すと「ニュースサイト」に見えてしまうため。
+    #}
+    <nav class="side-nav">
+      <a href="{{ home_url }}" class="{{ 'on' if active == 'home' }}">{{ t('nav.home') }}</a>
+
+      <span class="side-navhead">{{ t('nav.group_practice') }}</span>
+      {% for c in article_categories %}
+      <a href="{{ rel }}{{ c.id }}/" class="{{ 'on' if active == c.id }}">{{ c.name }}</a>
+      {% endfor %}
+
+      <a href="{{ rel }}articles/" class="{{ 'on' if active == 'articles' }}">{{ t('nav.articles') }}</a>
+
+      <span class="side-navsep"></span>
+      {# AI検索チェックは日本語ページのみ（国内向けの営業導線）。
+         問い合わせより前に置く。いきなり相談する人はほとんどいないが、
+         自社名を入れて測る人はいる。 #}
+      {% if lang == 'ja' %}
+      <a href="{{ rel }}check/" class="{{ 'on' if active == 'check' }}">{{ t('nav.check') }}</a>
+      {% endif %}
+      <a href="{{ rel }}contact/" class="cta {{ 'on' if active == 'contact' }}">{{ t('nav.contact') }}</a>
+    </nav>
+
+    {% if alternates|length > 1 %}
+    <div class="side-lang">
+      {% for l, href in alternates.items() %}
+      <a href="{{ href }}" class="{{ 'on' if l == lang }}" hreflang="{{ l }}">{{ l|upper }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </aside>
+
+  <div class="main-col">
+    <header class="mobile-bar">
+      <a class="mb-brand" href="{{ home_url }}">{{ site_name }}</a>
+      <button class="nav-toggle" aria-label="menu" aria-expanded="false" aria-controls="sidebar">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+
+    {# 全ページ共通のサービス導線。ただし /check/ と /contact/ では出さない。
+       この2ページは、それ自体が1つの用件に向けた導線なので、
+       別の相談メニューを下に並べると行き先が増えて決まらなくなる。 #}
+    {% if active not in ('check', 'contact') %}
+    {{ service_cta(rel) }}
+    {% endif %}
+
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="side-name">{{ site_name }}</div>
+          <p class="footer-tagline">{{ site_tagline }}</p>
+          <p class="footer-desc">{{ t('footer.desc') }}</p>
+        </div>
+        <div class="footer-col">
+          <h3 class="footer-head">{{ t('nav.group_practice') }}</h3>
+          {% for c in article_categories %}
+          <a href="{{ rel }}{{ c.id }}/">{{ c.name }}</a>
+          {% endfor %}
+        </div>
+        <div class="footer-col">
+          <h3 class="footer-head">記事</h3>
+          <a href="{{ rel }}articles/">{{ t('nav.articles') }}</a>
+          <a href="{{ rel }}search/">{{ t('nav.search') }}</a>
+          <a href="{{ site_base_url }}/feed.xml">RSS</a>
+        </div>
+        <div class="footer-col">
+          <h3 class="footer-head">{{ t('footer.company') }}</h3>
+          <a href="{{ rel }}about/">{{ t('about.title') }}</a>
+          <a href="{{ rel }}faq/">{{ t('nav.faq') }}</a>
+          {% if lang == 'ja' %}<a href="{{ rel }}check/">{{ t('nav.check') }}</a>{% endif %}
+          <a href="{{ rel }}contact/">{{ t('nav.contact') }}</a>
+        </div>
+        {#
+          運営会社へのリンクだけ残す。
+          2026-11-01 まで補助金の鬼・UchUchU への全ページ共通リンクを置いていたが、
+          3媒体とも 2026-08 に Google の評価が同時に落ちた AI生成サイトで、
+          全ページから相互に張る足あとは「同一運営の量産サイト群」の印になる。
+          記事の文脈で必要な補助金の鬼へのリンクは config.CATEGORY_HUB の sister に残す。
+        #}
+        {% if lang == 'ja' %}
+        <div class="footer-col">
+          <h3 class="footer-head">{{ t('footer.network') }}</h3>
+          <a href="https://gtoe.info/" rel="noopener" target="_blank">株式会社TOE</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="footer-bottom">
+        <span>© {{ year }} {{ site_name }}</span>
+        <span class="footer-updated">{{ t('meta.updated') }}: {{ build_time }}</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script src="{{ asset }}static/js/main.js?v={{ asset_ver }}" defer></script>
+</body>
+</html>

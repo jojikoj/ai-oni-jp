@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% from "macros.html" import visibility_checker %}
+{# トップだけ title_suffix が空。ブランド名を先頭に置いた完全形を組む。 #}
+{% block title %}{{ home_title }}{% endblock %}
+{% block og_title %}{{ site_name }} — {{ site_tagline }}{% endblock %}
+
+{% macro sec_head(eyebrow, ja, more_href, more_label) %}
+<div class="sec-head">
+  <span class="sec-ja">{{ ja }}</span>
+  {% if more_href %}<a class="sec-more" href="{{ more_href }}">{{ more_label }} →</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro article_tile(a, rel, asset, size) %}
+<a class="atile {{ size }}" href="{{ rel }}articles/{{ a.slug }}/">
+  {% if a.hero %}
+  <span class="atile-media">
+    <img src="{{ asset }}static/img/{{ a.hero }}" alt="{{ a.title }}" loading="lazy">
+  </span>
+  {% endif %}
+  <span class="atile-body">
+    <span class="atile-meta">
+      <span class="pill">{{ a.category_name }}</span>
+      {% if a.date_display %}<time>{{ a.date_display }}</time>{% endif %}
+      <span class="dim">{{ a.read_min }}分</span>
+    </span>
+    <span class="atile-title">{{ a.title }}</span>
+    <span class="atile-excerpt">{{ a.excerpt }}</span>
+    <span class="card-link">続きを読む →</span>
+  </span>
+</a>
+{% endmacro %}
+
+{% block content %}
+
+{#
+  ========================================================================
+  0. ヒーロー帯 — 高さ369px（指定）。背景画像は static/img/hero-bg.jpg。
+  2026-07-19: 実績4項目（27本／毎朝8:00／2媒体／0円）は削除。
+  コピーは config.HERO_COPY に1行ずつ入れる。改行位置は原稿どおりに保つ。
+  ========================================================================
+#}
+{#
+  h1 には業種語を必ず入れる（2026-07-30）。
+  以前は h1 が「語るより、動かす／鬼の仕事、隠さず報告」だけで、
+  指名検索「AIの鬼」の手がかりが h1 にゼロだった。
+  大きなコピーは視覚上の主役のまま残し、その上に小さくブランド行を重ねる。
+  2026-08-02: ブランド名の文字表示は削除し、業種語（HERO_BRAND_SUB）だけ残した。
+  hero_brand が空でも壊れないようにしてある。
+#}
+<section class="hero-band">
+  <div class="hero-band-inner">
+    <h1 class="hero-band-h1">
+      <span class="hero-band-brand">{% if hero_brand %}{{ hero_brand }}{% endif %}<span class="hero-band-brandsub">{{ hero_brand_sub }}</span></span>
+      <span class="hero-band-copy">
+        {%- for line in hero_copy %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor -%}
+      </span>
+    </h1>
+    {# サブコピーはPC/スマホで別文。CSS(.hero-band-sub-pc/-sp)で切り替える。 #}
+    <p class="hero-band-sub"><span class="hero-band-sub-pc">{{ hero_sub }}</span><span class="hero-band-sub-sp">{{ hero_sub_sp }}</span></p>
+  </div>
+</section>
+
+
+{#
+  ========================================================================
+  0b. AI可視性チェッカー — ヒーロー直下の実測ウィジェット。リード獲得の入口。
+  実体は macros.html の visibility_checker（専用ページ /check/ と共用）。
+  ここに直書きしていたが、同じものを2箇所に置くと文言と導線がズレるため
+  1本化した。文言の鉄則（AIの名前を出さない等）はマクロ側に書いてある。
+  ========================================================================
+#}
+{{ visibility_checker(rel, diagnose_endpoint, turnstile_site_key, 'hero') }}
+
+{#
+  ========================================================================
+  3. 実践記録 — サイトの主役（指示書11章）。
+  記事数を多く見せるより、本当に読んでほしい記事を大きく見せる。
+  ========================================================================
+#}
+{% if practice %}
+<section class="block">
+  {{ sec_head('実践', 'AIの鬼 実践記録', rel ~ 'articles/', 'すべて見る') }}
+  <div class="atile-grid">
+    {{ article_tile(practice[0], rel, asset, 'lead') }}
+    {% for a in practice[1:6] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{#
+  ========================================================================
+  4. 今週のAI — 情報量ではなく選択力を見せる（指示書12章）。
+  600件から数件だけ選ぶ。件数の多さを価値として訴求しない。
+  ========================================================================
+#}
+
+{#
+  ========================================================================
+  5. AEO対策室 — AI検索対策の実務と独自調査（指示書13章）。
+  「必ず表示される」等の断定は書かない。測る・観測する立場を取る。
+  ========================================================================
+#}
+{% if observation %}
+<section class="block">
+  {{ sec_head('対策', 'AEO対策室', rel ~ 'aeo/', 'すべて見る') }}
+  <div class="atile-grid">
+    {% for a in observation[:3] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{#
+  ========================================================================
+  5b. AI解体新書 — 外部の研究・調査・事例を中小企業向けに読み解く解説。
+  一次記録ではないが本数の主力。実践・実測の「下の階層」として置く。
+  ========================================================================
+#}
+
+{#
+  ========================================================================
+  5b-2. 中の鬼 — 鬼の「中身」を軽く明かすコーナー。
+  正体（実測ラボ）の前に、人間くささ・ユーモアで距離を縮める。
+  ========================================================================
+#}
+{% if naka %}
+<section class="block naka-section">
+  {{ sec_head('中身', '中の鬼', rel ~ 'naka/', 'すべて見る') }}
+  <div class="atile-grid">
+    {% for a in naka[:6] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{#
+  ========================================================================
+  5c. 鬼の正体 — サービスの前に「誰が測っているのか」を明かす。
+  毎日AIを触り、測り続けている実体を見せて、相談への信頼をつくる。
+  ========================================================================
+#}
+<section class="block oni-section">
+  {{ sec_head('正体', '鬼の正体', '', '') }}
+  <div class="oni-identity">
+    <div class="oni-identity-media">
+      <img src="{{ asset }}static/img/oni-identity.jpg"
+           alt="AIの鬼 — 毎日AIを研究する実測ラボの主" loading="lazy">
+    </div>
+    <div class="oni-identity-body">
+      <p class="oni-lead">毎日、AIを触っている鬼がいる。</p>
+      <p>
+        「AIの鬼」は、話題や宣伝を並べるメディアではありません。
+        福岡のWeb制作・AI開発の会社、株式会社TOEが、
+        自社の仕事でAIを毎日動かして、実際に起きたことを書いています。
+      </p>
+      <p>
+        うまくいった方法も、空振りに終わった失敗も、そのまま記事にします。
+        作業の記録で確かめられないことは書きません。
+        <a href="{{ rel }}about/">誰が、どうやって書いているか</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+{#
+  ========================================================================
+  6. サービス導線 — ここで初めて売る（指示書14章）。
+  3サービスを横並びにしない。AI研修・AI活用相談を主導線とする。
+  CTAは base.html で全ページ共通に出すため、ここでは呼ばない。
+  ========================================================================
+#}
+
+
+{#
+  ========================================================================
+  6b. 同じ鬼が作っている媒体（2026-09-24）
+  「鬼の正体」で何をやっている会社かを明かした直後に、実際に動かしている
+  他の媒体を見せる。リンク先はトップではなく下層（締切一覧・県別）にする。
+  フッターの相互リンクは増やさない。ここは本文領域の導線。
+  ========================================================================
+#}
+
+{#
+  ========================================================================
+  7. 資料 — 集約データはここまで下げる。主役にしない（指示書19章）。
+  ========================================================================
+#}
+
+{% endblock %}

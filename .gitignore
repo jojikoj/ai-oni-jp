@@ -1,0 +1,7 @@
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+data/prev_sitemap.xml
+data/indexnow_sent.json
+static/search-ja.json

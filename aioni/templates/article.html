@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros.html" import service_banner, article_card %}
+{# <title> は検索結果で切られる長さ（全角32字＋サイト名）に丸めたものを使う。
+   h1・OGP は article.title の全文のまま（読者には省略せず見せる）。 #}
+{% block title %}{{ article.seo_title or article.title }}{% endblock %}
+{% block og_title %}{{ article.title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<article class="article">
+  {#
+    記事上部に、一覧のサムネイルと同じ写真を大きく共通表示する。
+    hero は build.py で全記事に必ず付与される（明示指定 or カテゴリ別の既定）。
+  #}
+  {% if article.hero %}
+  <div class="wrap article-cover">
+    <img src="{{ (asset ~ 'static/img/' ~ article.hero) if article.hero_is_local else article.hero }}"
+         alt="{{ article.title }}" loading="eager">
+  </div>
+  {% endif %}
+  <header class="article-hero">
+    <div class="wrap article-hero-inner">
+      {% if article.tag %}<span class="pill accent">{{ article.tag }}</span>{% endif %}
+      <h1>{{ article.title }}</h1>
+      {% if article.excerpt %}<p class="article-lead">{{ article.excerpt }}</p>{% endif %}
+      <div class="article-meta">
+        {% if article.author %}<span>文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a></span>{% endif %}
+        {% if article.date_display %}<time datetime="{{ article.date }}">公開 {{ article.date_display }}</time>{% endif %}
+        {% if article.updated and article.updated != article.date %}<time datetime="{{ article.updated }}">更新 {{ article.updated_display }}</time>{% endif %}
+      </div>
+    </div>
+  </header>
+  <div class="wrap article-body prose">
+    {{ article.html|safe }}
+  </div>
+  {# 書いた人と書き方。誰が・どうやって書いたかを記事ごとに示す。 #}
+  <div class="wrap">
+    <aside class="author-box" aria-label="この記事について">
+      <p class="author-box-name">文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a>（株式会社TOE 代表のペンネーム）</p>
+      <p class="author-box-note">株式会社TOEが自社の仕事でAIを動かした作業記録をもとに書いています。お客さんが特定されないよう、実際の出来事を書く記事では業種・数字・やり取りの細部を変えています。<a href="{{ rel }}about/#howmade">記事の作り方</a></p>
+    </aside>
+  </div>
+  {# 読み終えた人が次に読むもの。関連が見つからない記事には出さない
+     （無関係なものを「関連記事」として並べない）。
+     相談バナーより先に置く。まだ読みたい人を問い合わせで遮らないため。 #}
+  {% if related %}
+  <section class="wrap section article-related">
+    <h2 class="section-title">あわせて読む</h2>
+    <div class="grid grid-articles">
+      {% for a in related %}{{ article_card(a, lang, t, rel) }}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# 本文を読み終えた直後に置く。一覧へ戻るボタンより前でないと、
+     読み終えた人がそのまま離脱してしまう。 #}
+  <div class="wrap">
+    {{ service_banner(cta, cta_kind, rel, article.slug) }}
+  </div>
+  <div class="wrap article-foot">
+    <a class="btn btn-ghost" href="{{ rel }}articles/">← {{ t('articles.back') }}</a>
+  </div>
+</article>
+{% endblock %}
