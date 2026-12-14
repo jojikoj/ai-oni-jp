@@ -55,3 +55,27 @@
     });
   });
 })();
+
+// 記事の共有には計測パラメータを付けず、正規URLを使う。
+(() => {
+  const button = document.querySelector('[data-copy-link]');
+  if (button && navigator.clipboard) {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const url = document.querySelector('link[rel="canonical"]').href;
+      try {
+        await navigator.clipboard.writeText(url);
+        button.textContent = 'リンクをコピーしました';
+        if (window.gtag) window.gtag('event','share',{method:'copy',content_type:'article'});
+      } catch {
+        window.prompt('記事のリンクをコピーしてください', url);
+      }
+    });
+  }
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin || !window.gtag) return;
+    const area = link.closest('.entry-paths, .hub-list, .article-related, .article-body, .roi-summary');
+    if (area) window.gtag('event','reading_path',{placement:area.classList[0],destination:link.pathname});
+  });
+})();

@@ -28,7 +28,7 @@
 
   function score(item, terms) {
     var t = (item.t || "").toLowerCase();
-    var d = (item.d || "").toLowerCase();
+    var d = ((item.d || "") + " " + (item.terms || "")).normalize("NFKC").toLowerCase();
     var s = 0;
     for (var i = 0; i < terms.length; i++) {
       var w = terms[i];
@@ -40,7 +40,7 @@
   }
 
   function render(q) {
-    var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var terms = q.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) {
       out.innerHTML = ""; status.textContent = cfg.strings.prompt; return;
     }

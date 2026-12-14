@@ -6,9 +6,11 @@ order: -20261113
 title: 「全部のSNSに出したよな？」と聞いたら、出ていたのは一つだけだった
 author: 中島高次
 excerpt: AIに任せた毎日の動画公開は、前日分が動画サイトにしか出ていなかった。「投稿しました」の表示も当てにならない。公開の数分後に、SNSごとのプロフィールを開いて確かめるようにした。
-meta_desc: 複数のSNSへの毎日の動画公開をAIに任せていたら、前日分は動画サイトにしか出ていなかった。投稿済みの表示なのに失敗していた投稿、管理画面に出てこない予約もあった。公開の確かめ方を変えた記録。
-seo_title: SNS一斉公開をAIに任せたら一つにしか出ていなかった
+meta_desc: AIに複数のSNSへの投稿を任せたら、公開されていたのは一つだけ。投稿済みの表示と実際の公開状況が食い違った経緯と、媒体ごとの確認方法を紹介します。
+seo_title: SNS自動投稿の失敗をどう防ぐ？ 公開後の確認方法
 image_prompt: Bright natural-light photo of a Japanese person at a wooden desk holding a smartphone in one hand and a pen over a paper checklist in the other, seen from behind the shoulder so the screen is not visible, face not shown, a laptop closed nearby, warm afternoon office, no text, no logos
+related: ai-left-windows-open ai-failure-cases-own
+updated: 2026-12-14
 ---
 その日の昼前、私はAIに、この先しばらくの動画の公開予定を渡した。渡し終えてから、一言だけ付け足した。「全部のSNSに出すんだぞ。忘れるなよ」。送ってから、ふと気になって、もう一通送った。「昨日の分も、もちろん全部に出てるよな？」
 

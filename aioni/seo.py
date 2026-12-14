@@ -354,6 +354,13 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
                       "url": f"{base}/about/", "name": "運営者・記事の作り方",
                       "about": {"@id": f"{base}/#organization"},
                       "isPartOf": {"@id": f"{base}/#website"}})
+    elif page == "roi":
+        graph.append({"@type": "WebApplication", "@id": f"{base}/roi/#calculator",
+                      "url": f"{base}/roi/", "name": config.ROI_TITLE,
+                      "description": config.ROI_DESCRIPTION, "inLanguage": "ja",
+                      "applicationCategory": "BusinessApplication", "operatingSystem": "Any",
+                      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+                      "isPartOf": {"@id": f"{base}/#website"}})
     elif page == "contact":
         graph.append({"@type": "ContactPage", "@id": f"{base}/contact/",
                       "url": f"{base}/contact/", "name": "お問い合わせ",
@@ -513,6 +520,7 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
         if c["id"] in used:
             lines.append(f"- [{c['name']}]({base}/{c['id']}/): {c['desc']}")
     lines += [f"- [運営者・記事の作り方]({base}/about/)", f"- [よくある質問]({base}/faq/)",
+              f"- [{config.ROI_TITLE}]({base}/roi/): {config.ROI_DESCRIPTION}",
               f"- [AI検索での見え方チェック]({base}/check/): 会社名を入れると、AIの答えに出るかを測るツール",
               "", "## Articles", ""]
     for a in sorted(articles_ja, key=lambda x: x.get("date", ""), reverse=True):
@@ -551,10 +559,11 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
     サイト内検索だけ外へ出すのは筋が通らないので、個別ページに向ける。
     論文(arXiv)は個別ページが一部にしか無いため、従来どおり外部リンク。
     """
-    idx = []
+    idx = [{"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool"},
+           {"t": "AI検索に自社は出る？ 会社名で無料チェック", "d": "自社名とサービス名でAIの回答と参照元を確認", "u": "check/", "k": "tool"}]
     for a in articles:
         idx.append({"t": a["title"], "d": a.get("excerpt", ""),
-                    "u": f"articles/{a['slug']}/", "k": "article",
+                    "u": f"articles/{a['slug']}/", "k": "article", "terms": a.get("seo_title", ""),
                     "s": config.SITE_NAME})
     for n in news:
         if not (n.get("body_long") or "").strip():

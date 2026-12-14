@@ -9,7 +9,7 @@
 <section class="page-head">
   <div class="wrap">
     {% if category %}<span class="page-eyebrow">{{ category.eyebrow }}</span>{% endif %}
-    <h1>{{ head_title }}</h1>
+    <h1>{{ head_title.split("｜")[0] if category else head_title }}</h1>
     <p class="page-sub">{{ head_sub }}</p>
   </div>
 </section>
@@ -31,58 +31,25 @@
   </div>
 </section>
 
-{#
-  コーナーの入口に「読み方」と「まず読む10本」を固定で置く（2026-09-22）。
-  入口ページは実測で最も効率がよい（/naka/ CTR27%）のに、記事カードが
-  並ぶだけで「何が読めるか」「どこから読むか」を書いていなかった。
-#}
-{% if hub %}
-<section class="section section-tight hub">
-  <div class="wrap">
-    <div class="hub-howto">
-      <h2>このコーナーの読み方</h2>
-      <p>{{ hub.howto }}</p>
-    </div>
-    {% if hub.featured %}
-    <div class="hub-featured">
-      <h2>{{ hub.featured_label }}</h2>
-      <ol class="hub-list">
-        {% for a in hub.featured %}
-        <li>
-          <a href="{{ rel }}articles/{{ a.slug }}/">{{ a.title }}</a>
-          {% if a.excerpt %}<span class="hub-excerpt">{{ a.excerpt|truncate(72, True, '…') }}</span>{% endif %}
-        </li>
-        {% endfor %}
-      </ol>
-    </div>
-    {% endif %}
-  </div>
-</section>
-{% endif %}
-
-{#
-  姉妹媒体「補助金の鬼」への文脈リンク（2026-09-24）。
-  費用・制度の話が出るコーナーにだけ出す。フッターの相互リンクは増やさない。
-#}
-{% if hub and hub.sister %}
-<section class="section section-tight sister">
-  <div class="wrap">
-    <div class="sister-box">
-      <h2 class="sister-heading">{{ hub.sister.heading }}</h2>
-      <p class="sister-desc">{{ hub.sister.desc }}</p>
-      <ul class="sister-links">
-        {% for l in hub.sister.links %}
-        <li><a href="{{ l.url }}" rel="noopener" target="_blank">{{ l.label }}</a></li>
-        {% endfor %}
-      </ul>
-    </div>
+{% if guides %}
+<section class="section hub">
+  <div class="wrap hub-featured">
+    <h2>{{ guide_heading }}</h2>
+    <ul class="hub-list">
+      {% for slug,label,summary in guides %}
+      <li><a href="{{ rel }}articles/{{ slug }}/">{{ label }} →</a>
+          <span class="hub-excerpt">{{ summary }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if category.id == 'jissen' %}<a class="btn btn-ghost" href="{{ rel }}roi/">人が確認する時間も含めて費用対効果を試算 →</a>{% endif %}
+    {% if category.id == 'naka' %}<a class="btn btn-ghost" href="{{ rel }}check/">AI検索で自社がどう紹介されるか調べる →</a>{% endif %}
   </div>
 </section>
 {% endif %}
 
 <section class="section">
   <div class="wrap">
-    {% if hub %}<h2 class="hub-all">すべての記事（新しい順）</h2>{% endif %}
+    {% if guides %}<h2 class="hub-all">すべての記事（新しい順）</h2>{% endif %}
     {% if articles %}
     <div class="grid grid-articles">
       {% for a in articles %}{{ article_card(a, lang, t, rel) }}{% endfor %}

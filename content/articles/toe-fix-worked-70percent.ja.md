@@ -8,6 +8,9 @@ author: 中島高次
 excerpt: 修正を入れたあと、それが効いたかを数えていますか。株式会社TOEは検索結果の説明文を直した翌日に445件を数え直し、131件（29.4%）に効いていないことを見つけました。さらにその夜、確認するために書いたコードのほうが5回間違えました。「数字が出ている」と「正しく数えている」は別です。
 updated: 2026-12-14
 image_prompt: A simple brass balance scale on a plain wooden table, both pans empty and slightly uneven, soft window light from the left, nothing else in frame, no people, absolutely no text no letters no numbers no scale markings no engravings anywhere in the frame, plain metal and wood only, documentary photography, realistic, professional photograph, candid, avoid AI art
+seo_title: メタディスクリプションの一括修正で445件中131件に漏れ
+meta_desc: 検索結果の説明文を直した翌日、445件のうち131件で想定どおりに変わっていませんでした。1段落しかない記事で何が起きたか、検証コードの誤りも含めて紹介します。
+related: toe-ctr-zero-clicks batch-414-failure
 ---
 **結論から**：修正を入れたら、効いたかどうかを**実物で数えてください**。当社は検索結果の説明文を直した翌日に対象445件を数え直し、**131件（29.4%）に効いていない**ことを見つけました。原因は修正そのものではなく、修正が前提にしていた条件が**3割で成り立っていなかった**ことです。さらに恥ずかしい話として、それを確認するために書いたコードのほうが、**その夜だけで5回間違えました**。「数字が出ている」と「正しく数えている」は別です。
 

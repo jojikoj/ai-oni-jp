@@ -6,9 +6,11 @@ order: -20261209
 title: 「誰が開いた？」作業用パソコンに、見覚えのない画面が残っていた
 author: 中島高次
 excerpt: 開いたのは前の日のAIだった。やり方を途中で変え、開いた画面を閉じずに去っていた。同じ朝の「ブラウザが閉じない」も、AIが用途ごとにブラウザを増やしていたせいだった。
-meta_desc: AIに画面操作を任せたら、作業用パソコンに見覚えのないログイン画面が残り、ブラウザも終了しないように見えた。原因はAIの後片付け漏れと、AIが増やしたブラウザだった。経営者が今日確かめられることも書いた。
-seo_title: AIが開いた画面が残る問題と、人ができる備え
+meta_desc: AIが作業用のパソコンにログイン画面を残していた理由と、ブラウザを閉じても別の画面が残った経緯。作業後の片付けをどこまで任せるかを考えます。
+seo_title: AIのブラウザ操作後に画面が残る原因と確認方法
 image_prompt: Bright office desk with a compact desktop computer and monitor seen from behind at an angle so the screen is not visible, a Japanese person's hand resting on a keyboard, coffee mug and notebook nearby, morning daylight, realistic photo, no faces, no text, no logos
+related: toe-handoff-board sns-crosspost-only-one-published
+updated: 2026-12-14
 ---
 朝、事務所の作業用パソコンの前に座ると、AIのチャットサービスのログイン画面が開いていた。私は開いていない。思わずAIに打ち込んだ。「いま立ち上がってるこれ、誰が開いた」
 

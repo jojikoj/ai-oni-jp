@@ -6,7 +6,7 @@
 
 {% macro sec_head(eyebrow, ja, more_href, more_label) %}
 <div class="sec-head">
-  <span class="sec-ja">{{ ja }}</span>
+  <h2 class="sec-ja">{{ ja }}</h2>
   {% if more_href %}<a class="sec-more" href="{{ more_href }}">{{ more_label }} →</a>{% endif %}
 </div>
 {% endmacro %}
@@ -15,7 +15,7 @@
 <a class="atile {{ size }}" href="{{ rel }}articles/{{ a.slug }}/">
   {% if a.hero %}
   <span class="atile-media">
-    <img src="{{ asset }}static/img/{{ a.hero }}" alt="{{ a.title }}" loading="lazy">
+    <img src="{{ asset }}static/img/{{ a.hero }}" alt="{{ a.title }}" loading="{{ 'eager' if size == 'lead' else 'lazy' }}">
   </span>
   {% endif %}
   <span class="atile-body">
@@ -70,7 +70,16 @@
   1本化した。文言の鉄則（AIの名前を出さない等）はマクロ側に書いてある。
   ========================================================================
 #}
-{{ visibility_checker(rel, diagnose_endpoint, turnstile_site_key, 'hero') }}
+<nav class="entry-paths" aria-label="目的から探す">
+  {% for url, label, hint in [
+    ('jissen/', '仕事を効率化したい', '見積メールの仕分けと返信案'),
+    ('shippai/', '失敗を防ぎたい', '実例と導入前の確認項目'),
+    ('roi/', '費用を回収できる？', '時間と費用を無料で計算'),
+    ('check/', 'AIに自社は出る？', '会社名で無料チェック')
+  ] %}
+  <a href="{{ rel }}{{ url }}"><strong>{{ label }} →</strong><span>{{ hint }}</span></a>
+  {% endfor %}
+</nav>
 
 {#
   ========================================================================
@@ -81,10 +90,11 @@
 {% if practice %}
 <section class="block">
   {{ sec_head('実践', 'AIの鬼 実践記録', rel ~ 'articles/', 'すべて見る') }}
+  {% set featured = by_slug.get('jissen-mitsumori-agent', practice[0]) %}
   <div class="atile-grid">
-    {{ article_tile(practice[0], rel, asset, 'lead') }}
+    {{ article_tile(featured, rel, asset, 'lead') }}
     {% set n_small = 6 if practice|length > 6 else (3 if practice|length > 3 else practice|length - 1) %}
-    {% for a in practice[1:1 + n_small] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
+    {% for a in (practice|rejectattr('slug','equalto',featured.slug)|list)[:n_small] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
   </div>
 </section>
 {% endif %}
@@ -102,6 +112,7 @@
   「必ず表示される」等の断定は書かない。測る・観測する立場を取る。
   ========================================================================
 #}
+{{ visibility_checker(rel, diagnose_endpoint, turnstile_site_key, 'hero') }}
 {% if observation %}
 <section class="block">
   {{ sec_head('対策', 'AEO対策室', rel ~ 'aeo/', 'すべて見る') }}

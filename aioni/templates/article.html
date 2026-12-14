@@ -19,7 +19,7 @@
   {% endif %}
   <header class="article-hero">
     <div class="wrap article-hero-inner">
-      {% if article.tag %}<span class="pill accent">{{ article.tag }}</span>{% endif %}
+      {% if article.tag %}<a class="pill accent" href="{{ rel }}{{ article.category }}/">{{ article.tag }} →</a>{% endif %}
       <h1>{{ article.title }}</h1>
       {% if article.excerpt %}<p class="article-lead">{{ article.excerpt }}</p>{% endif %}
       <div class="article-meta">
@@ -31,6 +31,8 @@
   </header>
   <div class="wrap article-body prose">
     {{ article.html|safe }}
+    {% if show_roi %}<p><a href="{{ rel }}roi/">人が確認する時間を含めて、AI導入の費用対効果を計算する →</a></p>{% endif %}
+    <button type="button" class="btn btn-ghost" data-copy-link hidden>この記事のリンクをコピー</button>
   </div>
   {# 書いた人と書き方。誰が・どうやって書いたかを記事ごとに示す。 #}
   <div class="wrap">

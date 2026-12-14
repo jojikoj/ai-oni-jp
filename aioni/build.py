@@ -184,13 +184,13 @@ def _fallback_image(topics: list[str], seed: str = "") -> str:
 # コーナー一覧の <title>。コーナー名（造語）だけでは検索窓に打たれないので、
 # 読者が実際に打つ語を後ろに足す。h1・パンくず・ナビはコーナー名のまま。
 _CATEGORY_SEARCH_TITLE = {
-    "jissen": "AI活用の実践記録 — AI実践室",
+    "jissen": "AIによる業務効率化の実例と手順｜AI実践室",
     "aeo": "AI検索対策（AEO）の実務 — AEO対策室",
-    "shippai": "AI導入の失敗事例 — 失敗の鬼",
+    "shippai": "AI導入の失敗事例と運用チェックリスト｜失敗の鬼",
     "shigoto": "中小企業のAI活用ガイド — AI仕事術",
     "kaisetsu": "AI研究・調査の解説 — AI解体新書",
     "weekly": "今週のAIニュース — 今週のAI",
-    "naka": "AIと働く日々の記録 — 中の鬼",
+    "naka": "検索順位とクリック率の改善を検証｜中の鬼",
 }
 
 _ARTICLE_CAT_TO_TOPIC = {
@@ -413,6 +413,7 @@ def load_articles(lang: str) -> list[dict]:
         text_len = len(re.sub(r"<[^>]+>", "", html))
         articles.append({
             "slug": slug,
+            "related_slugs": meta.get("related", "").split(),
             "title": meta.get("title", slug),
             # <title> と meta description は検索結果で切られる長さが決まって
             # いる。front matter に手で書いてあればそれを使い、無ければ丸める。
@@ -952,7 +953,7 @@ class Builder:
         """
         import hashlib
         h = hashlib.sha256()
-        for name in ("css/style.css", "js/main.js", "js/search.js", "js/contact-form.js"):
+        for name in ("css/style.css", "js/main.js", "js/roi.js", "js/search.js", "js/contact-form.js"):
             p = config.STATIC_DIR / name
             if p.exists():
                 h.update(p.read_bytes())
@@ -1126,6 +1127,8 @@ class Builder:
                     if a.get("category") in ("jissen", "shippai", "shigoto")]
         observation = [a for a in newest if a.get("category") == "aeo"]
         naka = [a for a in newest if a.get("category") == "naka"]
+        by_slug = {a["slug"]: a for a in articles}
+        ctx["by_slug"] = by_slug
         ctx.update(articles=newest, hero_copy=config.HERO_COPY,
                    hero_sub=config.HERO_SUB, hero_sub_sp=config.HERO_SUB_SP,
                    practice=practice, observation=observation, naka=naka,
@@ -1167,21 +1170,9 @@ class Builder:
                             page_description=cat["desc"])
             ctx["articles"] = items
             ctx["category"] = cat
-            hub = config.CATEGORY_HUB.get(cat["id"])
-            if hub and len(items) >= 4:
-                by_slug = {a["slug"]: a for a in items}
-                picked = [by_slug[s] for s in hub.get("featured", []) if s in by_slug]
-                for a in items:
-                    if len(picked) >= 6:
-                        break
-                    if a not in picked:
-                        picked.append(a)
-                ctx["hub"] = {"howto": hub["howto"],
-                              "featured_label": hub.get("featured_label", "まず読む記事"),
-                              "featured": picked[:6], "sister": None}
-            elif hub:
-                ctx["hub"] = {"howto": hub["howto"], "featured_label": "",
-                              "featured": [], "sister": None}
+            heading, guides = config.CATEGORY_HUB.get(cat["id"], ("", []))
+            ctx["guide_heading"] = heading
+            ctx["guides"] = [g for g in guides if g[0] in by_slug]
             if lang == "ja" and cat["id"] in _CATEGORY_SEARCH_TITLE:
                 ctx["page_title"] = _CATEGORY_SEARCH_TITLE[cat["id"]]
             ctx["pagination"] = None
@@ -1203,7 +1194,9 @@ class Builder:
             if a.get("hero"):
                 ctx["share_image"] = (f"{self.base_url}/static/img/{a['hero']}"
                                       if a.get("hero_is_local") else a["hero"])
-            ctx["related"] = related_articles(a, articles)
+            curated = [by_slug[s] for s in a["related_slugs"] if s in by_slug and s != a["slug"]]
+            ctx["related"] = curated or related_articles(a, articles)
+            ctx["show_roi"] = a["slug"] in {"ai-failure-cases-own", "batch-414-failure", "ad-results-per-cost-not-timing"}
             kind = cta_kind(a.get("title"), a.get("excerpt"), category=a.get("category", ""))
             ctx["cta"] = business.cta_banner(kind, lang)
             ctx["cta_kind"] = kind
@@ -1241,6 +1234,14 @@ class Builder:
         config.STATIC_DIR.mkdir(parents=True, exist_ok=True)
         (config.STATIC_DIR / f"search-{lang}.json").write_text(
             seo.build_search_index(lang, [], [], articles), encoding="utf-8")
+
+        ctx = self._ctx(lang, depth=1, active="roi", path="roi/",
+                        page_description=config.ROI_DESCRIPTION)
+        ctx["title"] = config.ROI_TITLE
+        ctx["jsonld"] = seo.build_jsonld(self.base_url, lang, "roi",
+            trail=[(home_label, self._url_for(lang, "")),
+                   (config.ROI_TITLE, self._url_for(lang, "roi/"))])
+        self._write(lang, "roi", self.env.get_template("roi.html").render(**ctx))
 
         # --- AI可視性チェッカー ----------------------------------------------------
         ctx = self._ctx(lang, depth=1, active="check", path="check/",
@@ -1307,7 +1308,8 @@ class Builder:
         # （ビルドのたびに今日の日付を付けると、毎日更新したという嘘の申告になる）。
         art_lastmod = {f"articles/{a['slug']}/": (a.get("updated") or a["date"])
                        for a in articles_ja if a.get("date")}
-        newest_date = max((v for v in art_lastmod.values()), default=self.now.date().isoformat())
+        newest_date = max(art_lastmod.values(), default=self.now.date().isoformat())
+        art_lastmod["roi/"] = "2026-12-14"
         for l, paths in sitemap_paths.items():
             for p in paths:
                 if p not in art_lastmod:

@@ -68,7 +68,7 @@ STRINGS = {
     "nav.advertise": {"ja": "広告掲載", "en": "Advertise"},
 
     # AI検索対策の入口ページ(/check/)。日本語のみ生成する（国内向けの営業導線）。
-    "check.title": {"ja": "AI検索で、御社はどう説明されているか",
+    "check.title": {"ja": "AI検索に自社は出る？ 会社名で無料チェック",
                     "en": "How AI describes your company"},
     "check.subtitle": {
         "ja": "会社名を入れると、生成AIが御社をどう認識しているかをその場で実測します。"
@@ -149,8 +149,8 @@ STRINGS = {
     "papers.pdf": {"ja": "PDF", "en": "PDF"},
     "papers.abstract": {"ja": "概要", "en": "Abstract"},
 
-    "articles.title": {"ja": "実践記録", "en": "Field Notes"},
-    "articles.subtitle": {"ja": "編集部が自社でAIを動かした記録。数字はそのまま載せています。",
+    "articles.title": {"ja": "中小企業のAI活用事例と検証記事の一覧", "en": "Field Notes"},
+    "articles.subtitle": {"ja": "見積依頼の処理、SNSの自動投稿、検索流入の分析をどう進めたか。実務の記録と模擬実験を新しい順に掲載しています。",
                           "en": "How our own team runs AI in production — with the real numbers."},
     "articles.read": {"ja": "続きを読む", "en": "Read more"},
     "articles.empty": {"ja": "このカテゴリの記事はこれから公開します。",
@@ -161,7 +161,7 @@ STRINGS = {
     "nav.search": {"ja": "検索", "en": "Search"},
 
     "search.title": {"ja": "サイト内検索", "en": "Search"},
-    "search.subtitle": {"ja": "実践記録の記事を検索します。",
+    "search.subtitle": {"ja": "実践記録と無料ツールを検索します。",
                         "en": "Search across news, research, and field notes."},
     "search.placeholder": {"ja": "キーワードを入力（例: 生成AI、RAG、GPT）",
                            "en": "Type a keyword (e.g. RAG, GPT, agents)"},

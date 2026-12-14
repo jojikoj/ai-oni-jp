@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block og_title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <span class="page-eyebrow">無料ツール</span>
+  <h1>AI導入の費用対効果シミュレーター</h1>
+  <p class="page-sub">月に何件あれば元が取れる？　AIの回答を人が確かめる時間と、人に戻す仕事の割合を含めて試算します。</p>
+</section>
+<section class="section roi">
+  <div>
+    <h2>今の仕事に合わせて入力</h2>
+    <p>初期値は架空の例です。入力した数値はブラウザ内で計算し、外部に送りません。</p>
+    <form id="roi-form" autocomplete="off">
+      {% for key, label, unit, value, minimum, maximum, step in [
+        ('count','月の処理件数','件',100,0,1000000,1),
+        ('before','導入前の作業時間／件','分',15,0,10000,0.1),
+        ('after','AI利用時の入力・確認・修正／件','分',4,0,10000,0.1),
+        ('manual','従来どおり人がすべて行う割合','％',30,0,100,1),
+        ('hourly','人件費の時間単価','円',2400,1,1000000,1),
+        ('monthly','AI利用料・保守費／月','円',10000,0,100000000,1),
+        ('initial','初期費用・研修費の合計','円',62400,0,1000000000,1)
+      ] %}
+      <label for="{{ key }}">{{ label }}<input id="{{ key }}" type="number" inputmode="{{ 'decimal' if step < 1 else 'numeric' }}" min="{{ minimum }}" max="{{ maximum }}" step="{{ step }}" value="{{ value }}" required><span>{{ unit }}</span></label>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">結果を見る</button>
+      <button type="reset" class="btn btn-ghost">入力例に戻す</button>
+    </form>
+  </div>
+  <div class="roi-summary" tabindex="-1" aria-live="polite">
+    <h2>試算結果</h2>
+    <noscript>自動計算にはJavaScriptを有効にしてください。</noscript>
+    <p id="invalid" hidden>すべての欄に範囲内の数値を入れてください。割合は0〜100％、時間単価は1円以上です。</p>
+    <div id="estimate" hidden>
+      <p>短縮時間の人件費換算額 − 月額費用</p>
+      <strong id="net"></strong>
+      <dl>
+        <div><dt>月の短縮時間</dt><dd id="saved"></dd></div>
+        <div><dt>月額費用を賄う件数</dt><dd id="threshold"></dd></div>
+        <div><dt>初期費用の回収期間</dt><dd id="months"></dd></div>
+      </dl>
+      <p id="advice"></p>
+      <a href="{{ rel }}contact/?service=agent" class="btn btn-primary">自社のAI導入について相談する →</a>
+    </div>
+  </div>
+</section>
+<section class="wrap article-body prose">
+  <h2>月100件の見積依頼を例に計算する</h2>
+  <p>1件15分の作業のうち、70件はAIを使って人の作業を4分に、残り30件は今までどおりと仮定します。短縮できるのは70件 × 11分で、月12時間50分です。1時間2,400円なら30,800円分。月額1万円を引くと20,800円分が残り、初期費用62,400円を3か月で賄えます。</p>
+  <p>確認に4分ではなく10分かかったらどうでしょう。短縮分は月14,000円、月額費用を引くと4,000円分です。初期費用の回収には15.6か月かかります。導入を決める前に、担当者が最後に手を離すまでを測ってみてください。</p>
+  <h2>試算に使う時間の測り方</h2>
+  <ol>
+    <li>同じ依頼を、従来の方法とAIを使う方法の両方で処理します。</li>
+    <li>資料の準備、入力、照合、手直し、送信の時間を合計します。AIの処理中に別の仕事ができる時間は除きます。</li>
+    <li>AIを試してから人がやり直す場合は、試した分も含めてAI利用時の平均時間に入れます。最初から人だけで処理した案件と分けます。</li>
+  </ol>
+  <p>月の短縮時間は、月の件数 × AIを使う割合 × 1件当たりの短縮分 ÷ 60。月額費用を賄う件数は、月額費用を全件平均の時間短縮の価値で割り、端数を切り上げます。初期費用の回収期間は毎月の条件が同じと仮定し、0.1か月単位で切り上げます。</p>
+  <h2>どこまでAIに任せられるか</h2>
+  <p>当社の<a href="../articles/jissen-mitsumori-agent/">見積依頼メール10件の模擬実験</a>では、7件は返信の下書きを作れました。残る3件を人に回した理由も公開しています。上の金額と時間は説明用の例で、この実験の測定値ではありません。</p>
+  <p><a href="../shippai/">導入前に確認したいAIの失敗事例と対策を見る →</a></p>
+</section>
+{% endblock %}
