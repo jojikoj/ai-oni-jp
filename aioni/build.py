@@ -402,6 +402,10 @@ def load_articles(lang: str) -> list[dict]:
         # slugからファイル名を自動導出（画像はgen_flux_images.pyが生成）。
         if not hero and tag == "中の鬼":
             hero = f"article-{slug}.jpg"
+        # 指定の写真がまだ無い（週次記事の自動公開で写真の生成に失敗した等）ときは、
+        # 壊れた画像を出さずにコーナーのイメージ写真を当てる。
+        if hero and not hero.startswith("http") and not (config.STATIC_DIR / "img" / hero).exists():
+            hero = ""
         if not hero:
             hero = _fallback_image(
                 [_ARTICLE_CAT_TO_TOPIC.get(cat["id"] if cat else "", "")], slug)
