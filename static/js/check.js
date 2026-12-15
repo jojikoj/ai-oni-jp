@@ -45,6 +45,15 @@
     e.preventDefault();
     var company = (input.value || '').trim();
     if (!company) { input.focus(); return; }
+    try {
+      var lastChk = Number(sessionStorage.getItem('aioni_last_check_ts') || '0');
+      if (lastChk && (Date.now() - lastChk) < 15000) {
+        out.hidden = false;
+        out.innerHTML = '<p class="check-error">連続診断を防ぐため、15秒ほどおいてから再度お試しください。</p>';
+        return;
+      }
+      sessionStorage.setItem('aioni_last_check_ts', String(Date.now()));
+    } catch (err) {}
     btn.disabled = true;
     var orig = btn.textContent;
     btn.textContent = '診断中…';

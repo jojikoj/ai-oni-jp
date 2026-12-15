@@ -16,6 +16,62 @@
 
   var status = document.getElementById("form-status");
 
+  var loadTs = Date.now();
+  var bhvCount = 0;
+  function bumpBhv() { bhvCount++; }
+  ["keydown", "input", "pointerdown", "focusin"].forEach(function (ev) {
+    document.addEventListener(ev, bumpBhv, { passive: true, capture: true });
+  });
+
+  var DISPOSABLE_DOMAINS = [
+    "mailinator.com", "guerrillamail.com", "tempmail.com", "10minutemail.com",
+    "yopmail.com", "trashmail.com", "sharklasers.com", "getnada.com"
+  ];
+  var SALES_RULES = [
+    [3, ["突然のご連絡", "突然のご案内", "突然のメール", "突然のご一報", "急な連絡", "営業代行",
+         "テレアポ", "アポイント", "商談化", "リード獲得", "送客", "業務提携", "協業",
+         "パートナー募集", "外注先", "リソース補完", "人材のご紹介", "新規開拓", "成果報酬",
+         "お力添えできる", "電気料金", "電力会社", "コスト削減", "削減サポート",
+         "無料ウェビナー", "Zoomセミナー", "プロ人材", "即戦力", "採用支援", "記事作成代行",
+         "SNS運用代行", "MEO対策", "LLMO", "M&A", "事業承継", "資産承継", "老後対策",
+         "年金受給額", "不動産投資", "節税対策", "フォームから失礼", "お問合せフォームより",
+         "お問い合わせフォームより", "HPを拝見し", "貴社サイトを拝見"]],
+    [2, ["ご担当者様", "担当者 様", "担当者様", "代表者様", "責任者様", "弊社は", "弊社では",
+         "実績がございます", "情報交換", "お忙しいところ", "一度お打ち合わせ", "オンライン面談",
+         "ご興味をお持ち", "ご案内させていただ", "お役に立て", "配信不要", "不要でしたら",
+         "ウェビナー", "ご説明できれば", "ご興味がございましたら", "ご連絡頂けますと",
+         "ご連絡いただけますと", "稼働が可能", "対応できる人材", "支援可能領域",
+         "オンラインでお話し", "削減できる余地", "見直すだけで"]],
+    [1, ["初期費用", "格安", "低単価", "即日", "実績多数", "30分", "15分", "貴社"]]
+  ];
+  var SALES_URLS = [
+    "canva.link", "canva.site", "notion.site", "x.gd", "bit.ly", "lin.ee",
+    "coconala.com", "prairie.cards", "peraichi.com", "studio.site", "framer.website",
+    "calendar.app.google", "timerex.net", "youcanbook.me", "spirinc.com", "lstep.app",
+    "utage-system.com", "my.canva", "meetings.hubspot.com", "meetings-na2.hubspot.com",
+    "info-page.jp", "calendly.com", "jicoo.com", "form.run"
+  ];
+
+  function scoreSalesSpam(company, site, message) {
+    var text = (message || "") + "\n" + (company || "") + "\n" + (site || "");
+    var lower = text.toLowerCase();
+    var total = 0;
+    for (var r = 0; r < SALES_RULES.length; r++) {
+      var w = SALES_RULES[r][0], words = SALES_RULES[r][1];
+      for (var i = 0; i < words.length; i++) {
+        if (text.indexOf(words[i]) !== -1) total += w;
+      }
+    }
+    for (var u = 0; u < SALES_URLS.length; u++) {
+      if (lower.indexOf(SALES_URLS[u]) !== -1) total += 3;
+    }
+    var m = text.match(/https?:\/\//gi);
+    if (m && m.length >= 2) total += 2;
+    if (!company && (message || "").length > 300) total += 2;
+    return total;
+  }
+
+
   function val(name) {
     var el = form.elements[name];
     return el ? el.value.trim() : "";
