@@ -1798,3 +1798,6 @@ h1, h2, h3 {
 
 .article-cover.editorial-cover { max-width: 782px; }
 .article-cover.editorial-cover img { aspect-ratio: 16/9; height: auto; max-height: none; object-fit: contain; }
+.article-cover-credit { margin: 8px 0 0; font-size: .78rem; line-height: 1.5; color: var(--text-3); }
+.article-cover-credit a { text-decoration: underline; text-underline-offset: 2px; }
+.article-cover-credit a:hover { color: var(--accent-ink); }

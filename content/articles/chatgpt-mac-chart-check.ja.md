@@ -1,6 +1,9 @@
 ---
 tag: AI実践室
-hero: article-chatgpt-mac-chart-check.jpg
+hero: article-chatgpt-mac-chart-check-photo.jpg
+hero_alt: 印刷した棒グラフの項目を指でたどる様子
+hero_credit: Kindel Media
+hero_source: https://www.pexels.com/photo/a-person-holding-a-report-with-chart-pointing-on-a-number-7688332/
 date: 2026-12-19
 order: -20261219
 title: ChatGPTで折れ線を棒グラフに　数字が変わっていないかどこを見る？

@@ -1,6 +1,8 @@
 ---
 tag: AI実践室
-hero: article-astra-video-error-log.jpg
+hero: article-astra-video-error-log-illustration.jpg
+hero_alt: ノートパソコンの送信エラーと録画を表すフィルムのイラスト
+hero_credit: AIの鬼編集部（AI生成）
 date: 2026-12-20
 order: -20261220
 title: フォームが送れない　GPT-6.3 Astraで録画の何秒目を報告する？
