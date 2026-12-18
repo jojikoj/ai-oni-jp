@@ -89,7 +89,7 @@
 #}
 {% if practice %}
 <section class="block">
-  {{ sec_head('実践', 'AIの鬼 実践記録', rel ~ 'articles/', 'すべて見る') }}
+  {{ sec_head('実践', '実践記録と練習問題', rel ~ 'articles/', 'すべて見る') }}
   {% set featured = by_slug.get('jissen-mitsumori-agent', practice[0]) %}
   <div class="atile-grid">
     {{ article_tile(featured, rel, asset, 'lead') }}
@@ -171,7 +171,7 @@
       </p>
       <p>
         うまくいった方法も、空振りに終わった失敗も、そのまま記事にします。
-        作業の記録で確かめられないことは書きません。
+        編集部の練習問題では、公式発表を題材に架空のデータで試せる手順を紹介します。
         <a href="{{ rel }}about/">誰が、どうやって書いているか</a>
       </p>
     </div>

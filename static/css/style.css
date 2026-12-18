@@ -1783,3 +1783,18 @@ h1, h2, h3 {
 @media(max-width:420px) {
   .roi label { grid-template-columns:minmax(0,1fr) 6.3em 1.1em; font-size:.84rem }
 }
+
+/* 編集部の比較表をスマートフォンで1行ずつ読む。列見出しは読み上げ用にも残す。 */
+@media (max-width: 640px) {
+  .prose.editorial table { overflow: visible; width: 100%; display: block; font-size: .94rem; line-height: 1.65; }
+  .prose.editorial thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .prose.editorial tbody { display: grid; gap: 14px; }
+  .prose.editorial tr { display: block; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .prose.editorial td { min-width: 0; padding: 9px 13px; border: 0; display: block; overflow-wrap: anywhere; }
+  .prose.editorial td + td { border-top: 1px solid var(--line); }
+  .prose.editorial td:first-child { background: var(--surface-2); font-weight: 700; }
+  .prose.editorial td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: .79rem; font-weight: 700; color: var(--text-2); }
+}
+
+.article-cover.editorial-cover { max-width: 782px; }
+.article-cover.editorial-cover img { aspect-ratio: 16/9; height: auto; max-height: none; object-fit: contain; }

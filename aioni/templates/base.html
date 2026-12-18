@@ -45,8 +45,8 @@
   {% set og_img = share_image or og_fallback_image %}
   {% if og_img %}
   <meta property="og:image" content="{{ og_img }}">
-  <meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="576">
+  <meta property="og:image:width" content="{{ 1440 if article is defined and article.editorial else 1024 }}">
+  <meta property="og:image:height" content="{{ 810 if article is defined and article.editorial else 576 }}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="{{ og_img }}">
   {% else %}
