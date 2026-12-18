@@ -14,7 +14,16 @@
   {% if article.hero %}
   <div class="wrap article-cover{% if article.editorial %} editorial-cover{% endif %}">
     <img src="{{ (asset ~ 'static/img/' ~ article.hero) if article.hero_is_local else article.hero }}"
-         alt="{{ article.title }}" loading="eager">
+         alt="{{ article.hero_alt or article.title }}" loading="eager">
+    {% if article.hero_credit %}
+    <p class="article-cover-credit">
+      {%- if article.hero_source and article.hero_source.startswith('https://') -%}
+      写真　<a href="{{ article.hero_source }}" target="_blank" rel="noopener">{{ article.hero_credit }}</a>／Pexels
+      {%- else -%}
+      イラスト　{{ article.hero_credit }}
+      {%- endif -%}
+    </p>
+    {% endif %}
   </div>
   {% endif %}
   <header class="article-hero">

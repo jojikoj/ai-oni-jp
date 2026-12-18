@@ -1,6 +1,9 @@
 ---
 tag: AI実践室
-hero: article-dot-invoice-difference.jpg
+hero: article-dot-invoice-difference-photo.jpg
+hero_alt: 電卓を使いながら、書類に金額を書き込む手元
+hero_credit: Kaboompics
+hero_source: https://www.pexels.com/photo/bookkeeper-writing-down-on-paper-while-using-calculator-4476375/
 date: 2026-12-18
 order: -20261218
 title: 見積も請求も10万円　ChatGPTのdotに何を照合させる？

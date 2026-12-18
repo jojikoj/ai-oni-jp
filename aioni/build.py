@@ -422,6 +422,7 @@ def load_articles(lang: str) -> list[dict]:
         # 壊れた画像を出さずにコーナーのイメージ写真を当てる。
         if hero and not hero.startswith("http") and not (config.STATIC_DIR / "img" / hero).exists():
             hero = ""
+        has_specified_hero = bool(hero) and hero == meta.get("hero", "")
         if not hero:
             hero = _fallback_image(
                 [_ARTICLE_CAT_TO_TOPIC.get(cat["id"] if cat else "", "")], slug)
@@ -449,6 +450,9 @@ def load_articles(lang: str) -> list[dict]:
             "hero": hero,
             # hero がファイル名だけならサイト内の画像として解決する
             "hero_is_local": bool(hero) and not hero.startswith("http"),
+            "hero_alt": meta.get("hero_alt", "") if has_specified_hero else "",
+            "hero_credit": meta.get("hero_credit", "") if has_specified_hero else "",
+            "hero_source": meta.get("hero_source", "") if has_specified_hero else "",
             "date": meta.get("date", ""),
             # 公開後に加筆したら front matter に updated: を足す。
             # 無ければ公開日と同じ＝一度も直していない、という意味になる。
