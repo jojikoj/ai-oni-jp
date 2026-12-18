@@ -370,6 +370,21 @@ def _unlink_missing(html: str, published: set[str]) -> str:
                   _sub, html, flags=re.S)
 
 
+def _label_tables(markup: str) -> str:
+    """Markdown の表の列見出しを、スマホ向けに各セルの属性にも入れる。"""
+    def label_table(match):
+        table = match.group()
+        headings = re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)
+        if not headings:
+            return table
+        labels = [html_mod.escape(html_mod.unescape(re.sub(r"<[^>]*>", "", h))) for h in headings]
+        def label_row(row):
+            columns = iter(labels)
+            return re.sub(r"<td\b", lambda _: f'<td data-label="{next(columns, "")}"', row.group())
+        return re.sub(r"<tr\b[^>]*>.*?</tr>", label_row, table, flags=re.S)
+    return re.sub(r"<table\b[^>]*>.*?</table>", label_table, markup, flags=re.S)
+
+
 def load_articles(lang: str) -> list[dict]:
     """記事の一覧を組み立てる。中身は Neon かファイルのどちらか（上を参照）。"""
     md = markdown.Markdown(extensions=["extra", "toc", "sane_lists"])
@@ -380,7 +395,8 @@ def load_articles(lang: str) -> list[dict]:
     retired_slugs = {slug for slug, meta, _ in sources
                      if slug in config.RETIRED_SLUGS
                      or (isinstance(meta, dict) and meta.get("tag", "") in config.RETIRED_TAGS)}
-    today_iso = datetime.now(timezone.utc).astimezone().date().isoformat()
+    # 公開日と記事内リンクは実行マシンの時差に関係なく同じ日本時間で判定。
+    today_iso = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
     published = {slug for slug, meta, _ in sources
                  if slug not in retired_slugs and isinstance(meta, dict)
                  and not (meta.get("date") and str(meta.get("date")) > today_iso)}
@@ -427,8 +443,9 @@ def load_articles(lang: str) -> list[dict]:
             "category": cat["id"] if cat else "",
             "category_name": cat["name"] if cat else tag,
             "category_eyebrow": cat["eyebrow"] if cat else "",
-            # 署名は全記事 config.ARTICLE_AUTHOR（front matter の値は使わない）
-            "author": config.ARTICLE_AUTHOR,
+            # 編集部による例題以外は従来通り config.ARTICLE_AUTHOR を使う。
+            "editorial": meta.get("author") == "AIの鬼編集部",
+            "author": "AIの鬼編集部" if meta.get("author") == "AIの鬼編集部" else config.ARTICLE_AUTHOR,
             "hero": hero,
             # hero がファイル名だけならサイト内の画像として解決する
             "hero_is_local": bool(hero) and not hero.startswith("http"),
@@ -441,13 +458,13 @@ def load_articles(lang: str) -> list[dict]:
             "order": int(meta.get("order", "100") or "100"),
             "chars": text_len,
             "read_min": max(1, round(text_len / 600)),
-            "html": html,
+            "html": _label_tables(html) if meta.get("author") == "AIの鬼編集部" else html,
         })
     # 公開予定日（front matter の date）が未来の記事は、その日が来るまで出さない。
     # プレイブックの「まとめて生成し、publishedAt で1日N本ずつ出す」運用。
-    # 日次cron（tools/daily.sh）が毎日ビルドし直すので、日付が来た記事が
+    # GitHub Actions（site.yml）が毎日ビルドし直すので、日付が来た記事が
     # 自動的に一覧・sitemap・feed に現れる。人手の操作は要らない。
-    today = datetime.now(timezone.utc).astimezone().date().isoformat()
+    today = today_iso
     scheduled = [a for a in articles if a["date"] and a["date"] > today]
     if scheduled:
         print(f"  公開待ち {len(scheduled)}本（最短 {min(a['date'] for a in scheduled)}）")
@@ -1141,8 +1158,7 @@ class Builder:
         self._write_root(lang, self.env.get_template("home.html").render(**ctx))
 
         # --- 記事一覧 ---------------------------------------------------------
-        list_desc = ("株式会社TOEが自社の業務でAIを動かして実際に起きたことの記録。"
-                     "うまくいった話も失敗も、作業記録をもとに書いています。")
+        list_desc = "株式会社TOEが自社でAIを使った記録と、最新の公式発表をもとに編集部が作った練習問題を掲載しています。"
         chunks = _paginate(newest, config.PAGE_SIZE)
         for pno, chunk in enumerate(chunks, 1):
             path = "articles/" if pno == 1 else f"articles/{pno}/"

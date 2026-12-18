@@ -12,7 +12,7 @@
     hero は build.py で全記事に必ず付与される（明示指定 or カテゴリ別の既定）。
   #}
   {% if article.hero %}
-  <div class="wrap article-cover">
+  <div class="wrap article-cover{% if article.editorial %} editorial-cover{% endif %}">
     <img src="{{ (asset ~ 'static/img/' ~ article.hero) if article.hero_is_local else article.hero }}"
          alt="{{ article.title }}" loading="eager">
   </div>
@@ -23,13 +23,13 @@
       <h1>{{ article.title }}</h1>
       {% if article.excerpt %}<p class="article-lead">{{ article.excerpt }}</p>{% endif %}
       <div class="article-meta">
-        {% if article.author %}<span>文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a></span>{% endif %}
+        {% if article.editorial %}<span>AIの鬼編集部　練習問題</span>{% elif article.author %}<span>文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a></span>{% endif %}
         {% if article.date_display %}<time datetime="{{ article.date }}">公開 {{ article.date_display }}</time>{% endif %}
         {% if article.updated and article.updated != article.date %}<time datetime="{{ article.updated }}">更新 {{ article.updated_display }}</time>{% endif %}
       </div>
     </div>
   </header>
-  <div class="wrap article-body prose">
+  <div class="wrap article-body prose{% if article.editorial %} editorial{% endif %}">
     {{ article.html|safe }}
     {% if show_roi %}<p><a href="{{ rel }}roi/">人が確認する時間を含めて、AI導入の費用対効果を計算する →</a></p>{% endif %}
     <button type="button" class="btn btn-ghost" data-copy-link hidden>この記事のリンクをコピー</button>
@@ -37,8 +37,13 @@
   {# 書いた人と書き方。誰が・どうやって書いたかを記事ごとに示す。 #}
   <div class="wrap">
     <aside class="author-box" aria-label="この記事について">
+      {% if article.editorial %}
+      <p class="author-box-name">AIの鬼編集部（株式会社TOE）</p>
+      <p class="author-box-note">公式発表をもとにAIを活用して作成した練習問題です。例題には架空のデータを使っています。<a href="{{ rel }}about/#howmade">記事の作り方 →</a></p>
+      {% else %}
       <p class="author-box-name">文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a>（株式会社TOE 代表のペンネーム）</p>
       <p class="author-box-note">株式会社TOEが自社の仕事でAIを動かした作業記録をもとに書いています。お客さんが特定されないよう、実際の出来事を書く記事では業種・数字・やり取りの細部を変えています。<a href="{{ rel }}about/#howmade">記事の作り方 →</a></p>
+      {% endif %}
     </aside>
   </div>
   {# 読み終えた人が次に読むもの。関連が見つからない記事には出さない

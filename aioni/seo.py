@@ -128,7 +128,9 @@ def _article(base: str, a: dict, url: str, lang: str) -> dict:
         "isAccessibleForFree": True,
     }
     node["isPartOf"] = {"@id": f"{base}/#website"}
-    if a.get("author"):
+    if a.get("editorial"):
+        node["author"] = {"@type": "Organization", "name": a["author"], "url": f"{base}/about/"}
+    elif a.get("author"):
         # 署名は人（ペンネーム）。紹介は運営者ページ（about/#author）に1か所。
         node["author"] = {"@id": f"{base}/about/#author"}
     # 記事の種別（front matter の tag）を機械にも渡す。
@@ -489,7 +491,7 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
         f"The site moved from ai-oni.com to {host} in December 2026; "
         "articles that could not be verified against TOE's work records were removed during the move.",
         "",
-        "The articles are signed 中島高次 (Nakajima Koji), the pen name of TOE's representative.",
+        "Field notes are signed 中島高次, the pen name of TOE's representative. AIの鬼編集部 publishes practice exercises based on official announcements and hypothetical examples.",
         "",
         "The Japanese name 「AIの鬼」 is also used by unrelated parties. "
         "**None of the following are connected to this site**: an AI illustration "
@@ -624,8 +626,8 @@ def build_llms_full(base: str, articles_ja: list[dict], articles_en: list[dict],
     PRIMARY = ("jissen", "aeo", "shippai", "shigoto")
 
     def _ordered(arts: list[dict]) -> tuple[list[dict], list[dict]]:
-        first = [a for a in arts if a.get("category") in PRIMARY]
-        rest = [a for a in arts if a.get("category") not in PRIMARY]
+        first = [a for a in arts if a.get("category") in PRIMARY and not a.get("editorial")]
+        rest = [a for a in arts if a.get("category") not in PRIMARY or a.get("editorial")]
         return first, rest
 
     for lang_label, arts, prefix in (("日本語", articles_ja, ""),
