@@ -217,7 +217,7 @@ h1, h2, h3, h4 {
 .grid-news { grid-template-columns: repeat(auto-fill, minmax(296px, 1fr)); }
 .grid-launches { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .grid-papers { grid-template-columns: repeat(auto-fill, minmax(352px, 1fr)); }
-.grid-articles { grid-template-columns: repeat(auto-fill, minmax(316px, 1fr)); }
+.grid-articles { grid-template-columns: repeat(auto-fill, minmax(min(316px, 100%), 1fr)); }
 
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
