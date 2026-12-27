@@ -6,7 +6,7 @@ order: -20260801
 title: 検索10位以内の155ページ中、140ページがクリックゼロ。何を見直したか
 author: 中島高次
 excerpt: Google検索で10位以内に入った155ページのうち140ページがクリックゼロ。旧サイトのSearch Consoleを10日分集計し、ページの種類ごとに表示とクリック率を比較しました。
-updated: 2026-12-14
+updated: 2026-12-27
 seo_title: 検索上位でもクリックされない理由を155ページで調査
 image_prompt: A row of identical closed grey lockers photographed straight on in a plain corridor, all doors shut, one door very slightly ajar, flat even daylight, no people, absolutely no text no letters no numbers no labels no signage anywhere in the frame, documentary photography, realistic, professional photograph, candid, avoid AI art
 meta_desc: Google検索で10位以内に入った155ページのうち140ページがクリックゼロ。旧サイトのSearch Consoleを10日分集計し、ページの種類ごとに表示とクリック率を比較しました。
@@ -40,7 +40,7 @@ related: toe-fix-worked-70percent toe-own-visibility-10 ad-results-per-cost-not-
 
 ## 区分ごとに分けると、差がはっきり出た
 
-ページの種類で分けたところ、CTRが**7倍**開いていました。
+ページの種類で分けたところ、表の最大と最小（コーナー・トップの**14.55%**と論文一覧の**1.33%**）で約**11倍**、記事の主戦場だったニュース個別（**2.03%**）と比べても約**7倍**（14.55÷2.03）の差がついていました。
 
 | 区分 | ページ | 表示 | 占有 | クリック | CTR | 平均順位 |
 |---|---|---|---|---|---|---|
@@ -53,7 +53,9 @@ related: toe-fix-worked-70percent toe-own-visibility-10 ad-results-per-cost-not-
 
 **1つ目。表示の71.5%を、CTRが2%前後の2区分（ニュース個別・論文一覧）が占めています。** サイトの露出のほとんどが、クリックされない場所に使われていました。
 
-**2つ目。コーナーページは表示の7.2%しか占めていないのに、クリックの32%（25件中8件）を取っています。** ここだけCTRが14.55%で、他の区分の3〜11倍あります（論文一覧の1.33%と比べると約11倍）。
+**2つ目。コーナーページは表示の7.2%しか占めていないのに、クリックの32%（25件中8件）を取っています。** ただ、クリック数そのものはコーナー・トップもニュース個別も同じ**8件**で、分母の表示回数が**55回対395回**と大きく異なります。論文一覧もクリック2件と標本が小さいため、1〜2件の増減でCTRが大きく動きます。
+
+実務で同じ集計をとるときは、CTRの倍率だけで「勝ちパターン」と決めつけず、**まず100回以上表示されていてCTRが低い区分（この例ならニュース個別395回・論文一覧150回）から開いて、タイトルや一覧の扱いに問題がないか確認する**、という順に切り分けると判断を誤りにくくなります。以下はその3点の確認結果です。
 
 ## 見直し1 — タイトルが配信元と一字一句同じだった
 
