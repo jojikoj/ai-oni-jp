@@ -1,0 +1,161 @@
+#recheck-calc,
+#recheck-calc * {
+  box-sizing: border-box;
+  margin: 0;
+  font-family: inherit;
+}
+#recheck-calc *::before,
+#recheck-calc *::after {
+  content: none;
+}
+#recheck-calc.recheck-calc {
+  color-scheme: light;
+  max-width: 44rem;
+  margin: 2rem auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #b5cde8;
+  border-radius: 12px;
+  background: #f3f8fe;
+  color: #12283f;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#recheck-calc .recheck-title {
+  color: #0f4584;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+#recheck-calc .recheck-lead {
+  margin-top: 0.25rem;
+}
+#recheck-calc .recheck-note {
+  margin-top: 0.75rem;
+  color: #3a546f;
+  font-size: 0.875rem;
+}
+#recheck-calc .recheck-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+#recheck-calc .recheck-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#recheck-calc .recheck-label {
+  font-weight: 700;
+}
+#recheck-calc .recheck-hint {
+  color: #3a546f;
+  font-size: 0.8125rem;
+}
+#recheck-calc .recheck-input {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #5f84ad;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #12283f;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#recheck-calc .recheck-input[aria-invalid="true"] {
+  border: 2px solid #a01c1c;
+}
+#recheck-calc .recheck-error {
+  margin-top: 0.25rem;
+  color: #a01c1c;
+  font-size: 0.875rem;
+}
+#recheck-calc .recheck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+#recheck-calc .recheck-button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #1557a0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1557a0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#recheck-calc .recheck-button-main {
+  background: #1557a0;
+  color: #ffffff;
+}
+#recheck-calc .recheck-button:hover {
+  border-color: #0c3a70;
+  background: #0c3a70;
+  color: #ffffff;
+}
+#recheck-calc .recheck-input:focus-visible,
+#recheck-calc .recheck-button:focus-visible {
+  outline: 3px solid #1557a0;
+  outline-offset: 2px;
+}
+#recheck-calc .recheck-result {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #b5cde8;
+  border-radius: 10px;
+  background: #ffffff;
+}
+#recheck-calc .recheck-limit-label {
+  font-weight: 700;
+}
+#recheck-calc .recheck-limit {
+  color: #0f4584;
+  font-size: clamp(1.625rem, 7vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+#recheck-calc .recheck-limit-note {
+  color: #3a546f;
+  font-size: 0.875rem;
+}
+#recheck-calc .recheck-status {
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-left: 4px solid #1557a0;
+  background: #e6f0fb;
+  font-weight: 700;
+}
+#recheck-calc[data-state="more"] .recheck-status,
+#recheck-calc[data-state="error"] .recheck-status {
+  border-left-color: #a01c1c;
+}
+#recheck-calc .recheck-list {
+  margin-top: 0.75rem;
+}
+#recheck-calc .recheck-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #d5e3f2;
+}
+#recheck-calc .recheck-row:last-child {
+  border-bottom: 0;
+}
+#recheck-calc .recheck-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#recheck-calc [hidden] {
+  display: none !important;
+}
