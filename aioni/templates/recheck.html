@@ -1,0 +1,77 @@
+<section id="recheck-calc" class="recheck-calc" aria-labelledby="recheck-title" data-state="less">
+  <h3 id="recheck-title" class="recheck-title">1袋何秒で、今と同じ人手になる？</h3>
+  <p class="recheck-lead">同じ生産量の1日分で比べます。最初は記事の仮の例です。</p>
+  <p id="recheck-static" class="recheck-note">いまは記事の例の結果を表示しています。数字を変えて計算するにはJavaScriptが必要です。</p>
+  <div class="recheck-fields" role="group" aria-label="試算の条件">
+    <div class="recheck-field">
+      <label class="recheck-label" for="recheck-hours">今の検査の人手（人時／日）</label>
+      <span id="recheck-hours-hint" class="recheck-hint">1人が1時間働く量が1人時。全員分の合計</span>
+      <input id="recheck-hours" class="recheck-input" type="text" inputmode="decimal" autocomplete="off" value="12" readonly aria-describedby="recheck-hours-hint recheck-hours-error">
+      <span id="recheck-hours-error" class="recheck-error" hidden></span>
+    </div>
+    <div class="recheck-field">
+      <label class="recheck-label" for="recheck-alerts">AIの警告数（袋／日）</label>
+      <span id="recheck-alerts-hint" class="recheck-hint">正しい検出と誤報の合計</span>
+      <input id="recheck-alerts" class="recheck-input" type="text" inputmode="numeric" autocomplete="off" value="1098" readonly aria-describedby="recheck-alerts-hint recheck-alerts-error">
+      <span id="recheck-alerts-error" class="recheck-error" hidden></span>
+    </div>
+    <div class="recheck-field">
+      <label class="recheck-label" for="recheck-seconds">再確認の時間（秒／袋）</label>
+      <span id="recheck-seconds-hint" class="recheck-hint">手に取ってから判定を記録するまで</span>
+      <input id="recheck-seconds" class="recheck-input" type="text" inputmode="decimal" autocomplete="off" value="30" readonly aria-describedby="recheck-seconds-hint recheck-seconds-error">
+      <span id="recheck-seconds-error" class="recheck-error" hidden></span>
+    </div>
+    <div class="recheck-field">
+      <label class="recheck-label" for="recheck-other">再確認以外の作業（分／日）</label>
+      <span id="recheck-other-hint" class="recheck-hint">点検、品種切替、抜き取り確認などの合計</span>
+      <input id="recheck-other" class="recheck-input" type="text" inputmode="decimal" autocomplete="off" value="45" readonly aria-describedby="recheck-other-hint recheck-other-error">
+      <span id="recheck-other-error" class="recheck-error" hidden></span>
+    </div>
+    <div class="recheck-field">
+      <label class="recheck-label" for="recheck-wage">労務単価（円／人時）</label>
+      <span id="recheck-wage-hint" class="recheck-hint">1人が1時間働くときに会社が負担する費用</span>
+      <input id="recheck-wage" class="recheck-input" type="text" inputmode="numeric" autocomplete="off" value="1800" readonly aria-describedby="recheck-wage-hint recheck-wage-error">
+      <span id="recheck-wage-error" class="recheck-error" hidden></span>
+    </div>
+    <div class="recheck-field">
+      <label class="recheck-label" for="recheck-days">稼働日数（日）</label>
+      <span id="recheck-days-hint" class="recheck-hint">同じ条件で続ける日数</span>
+      <input id="recheck-days" class="recheck-input" type="text" inputmode="numeric" autocomplete="off" value="20" readonly aria-describedby="recheck-days-hint recheck-days-error">
+      <span id="recheck-days-error" class="recheck-error" hidden></span>
+    </div>
+  </div>
+  <div id="recheck-actions" class="recheck-actions" hidden>
+    <button id="recheck-try" class="recheck-button recheck-button-main" type="button">1袋37秒にする</button>
+    <button id="recheck-reset" class="recheck-button" type="button">記事の例に戻す</button>
+  </div>
+  <div class="recheck-result">
+    <p class="recheck-limit-label">今と同じ人手になる境目</p>
+    <p id="recheck-limit" class="recheck-limit">1袋 約36.9秒</p>
+    <p id="recheck-limit-note" class="recheck-limit-note">これより短ければ人手は減り、長ければ増えます。</p>
+    <p id="recheck-status" class="recheck-status" role="status">この条件なら、1日の人手は2時間6分減ります。</p>
+    <dl class="recheck-list">
+      <div class="recheck-row">
+        <dt>再確認にかかる時間（1日）</dt>
+        <dd id="recheck-work" class="recheck-value">9時間9分</dd>
+      </div>
+      <div class="recheck-row">
+        <dt>ほかの作業を足した合計（1日）</dt>
+        <dd id="recheck-total" class="recheck-value">9時間54分</dd>
+      </div>
+      <div class="recheck-row">
+        <dt>今との差（1日）</dt>
+        <dd id="recheck-diff" class="recheck-value">2時間6分の減少</dd>
+      </div>
+      <div class="recheck-row">
+        <dt>労務費に換算（1日）</dt>
+        <dd id="recheck-daily" class="recheck-value">3,780円分の減少</dd>
+      </div>
+      <div class="recheck-row">
+        <dt id="recheck-period-label">労務費に換算（20日）</dt>
+        <dd id="recheck-period" class="recheck-value">75,600円分の減少</dd>
+      </div>
+    </dl>
+  </div>
+  <p class="recheck-note">労務費換算は、時間を金額に置き換えた目安です。給料の減額や利益を示すものではありません。見逃しの増減も計算に含みません。</p>
+  <p class="recheck-note">境目は小数第1位、時間は秒、金額は円に四捨五入して表示します。入力した数字はこの画面の中だけで計算し、保存も送信もしません。</p>
+</section>
