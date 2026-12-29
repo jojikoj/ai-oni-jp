@@ -241,4 +241,43 @@ assert any({"@id": dataset["@id"]} in n.get("isBasedOn", []) for n in schema)
 assert {d["contentUrl"] for d in dataset["distribution"]} == {
     origin + "/static/inbox/" + name for name in [archive, "answers.csv", "reference.csv", "receipts.csv"]
 }
-print('OK', len(articles), '記事、実務テスト56問と回答、受信29通の追試、目次、記事一覧、検索データ')
+
+# 記事一覧の16回答はJavaScriptを待たずに質問、本文、根拠の順に読める。
+guide_page = (root / 'articles/index.html').read_text()
+finder = (root / 'search/index.html').read_text()
+assert 'href="#work-questions"' in guide_page and 'href="#article-filters"' in guide_page
+guesses = [d for d in idx if d.get("guide")]
+assert len(guesses) == len({d["guide"] for d in guesses}) == 16
+for htm in (guide_page, finder):
+    assert 'questions.css?v=' in htm and htm.count('class="wq"') == 16
+    for row in guesses:
+        assert row.get("context")
+        card = htm.split('id="ask-' + row['guide'] + '">')[1].split('</details>')[0]
+        title = card.split('<summary>')[1].split('</summary>')[0]
+        line = card.split('<p>')[1].split('</p>')[0]
+        assert title in row['phrases'] and line in row['phrases']
+        action = card.split('<a href="../')[1].split('"')[0]
+        page, _, part = action.partition('#')
+        assert '/' + page in pages
+        if part:
+            assert 'id="' + part + '"' in (root / page / 'index.html').read_text()
+# 画像で判定だけを返す本試験と、転記も求めた追試の採点を混ぜない。
+trace_page = (root / 'articles/ai-invoice-duplicate-check/index.html').read_text()
+trace_rows = trace_page.split('id="trace-scores"')[1].split('</table>')[0].split('<tbody>')[1]
+trace = json.loads((root / 'static/lab/invoice-trace-results.json').read_text())
+lines = [re.sub('<[^>]+>', '', row).strip().splitlines() for row in re.findall(r'<tr>(.*?)</tr>', trace_rows, re.S)]
+assert len(lines) == len(trace["runs"]) == 6
+for record in trace["runs"]:
+    ai = "Claude Opus 5.6" if record["ai"] == "claude" else "Gemini Hydrogen"
+    out = record["out"]
+    totals = [sum(out[k][i] == val for i, val in trace["expected"][k].items()) for k in ("decision", "invoice")]
+    assert [ai, str(record["n"]) + "回目", str(totals[0]) + "/16問", str(totals[1]) + "/32行"] in lines
+assert 'id="mail-visibility"' in (root / 'articles/toe-own-visibility-10/index.html').read_text()
+paper = (root / 'static/ai-oni-workbook-12.pdf').read_bytes()
+assert paper.startswith(b'%PDF-') and paper.rstrip().endswith(b'%%EOF') and len(paper) > 100_000
+assert lab.count('id="paper"') == 1 and 'download="ai-oni-workbook-12.pdf"' in lab
+nodes = json.loads(lab.split('<script type="application/ld+json">')[1].split('</script>')[0])["@graph"]
+material, = [n for n in nodes if n["@type"] == "LearningResource"]
+assert material["encoding"]["contentUrl"] == origin + '/static/ai-oni-workbook-12.pdf'
+assert material["url"] == origin + '/lab/#paper'
+print('OK', len(articles), '記事、実務テスト56問と回答、受信29通の追試、質問16件と演習冊子、目次、記事一覧、検索データ')

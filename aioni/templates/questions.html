@@ -1,0 +1,23 @@
+<section class="work-questions" id="work-questions" aria-labelledby="work-head">
+  <h2 id="work-head">質問から探す</h2>
+  <p class="wq-sub">質問を選ぶと、答えと根拠を確かめるリンクが開きます。</p>
+  <div class="wq-groups">
+    {% for name, items in work_questions %}
+    <section class="wq-group">
+      <h3>{{ name }}</h3>
+      {% for q in items %}
+      <details class="wq" id="ask-{{ q.topic }}">
+        <summary>{{ q.question }}</summary>
+        <div class="wq-answer">
+          <p>{{ q.answer }}</p>
+          <a href="{{ rel }}{{ q.target }}">{{ q.action }} <span aria-hidden="true">→</span></a>
+        </div>
+      </details>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% if active == "articles" %}
+  <a class="arrow-link" href="#article-filters">記事一覧に戻る ↑</a>
+  {% endif %}
+</section>

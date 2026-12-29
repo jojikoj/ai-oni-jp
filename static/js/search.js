@@ -11,7 +11,7 @@
     return fieldsByItem.get(item);
   }
   // 空白で明示した絞り込みを優先。日本語の一文で一致しなかった時だけ候補を出す。
-  const filler=new Set('それ その どの どんな どこ どう ため もの よう ある ます あり ませ です でき できる する たい いる から まで について なら ください ほしい 教え 教えて 知り 調べ 知りたい わかる それぞれ'.split(' '));
+  const filler=new Set('それ その どの どんな どこ どう ため もの よう ある ます あり ませ です でき できる する たい いる から まで について なら ください ほしい 結局 教え 教えて 知り 調べ 知りたい わかる それぞれ'.split(' '));
   let segmenter;
   function parts(text) {
     if (text.length<6 || !/[ぁ-ん]/.test(text) || typeof Intl.Segmenter!=='function') return [];
@@ -110,6 +110,12 @@
   }
   // 見出しの「重複」を「同じものを二回」と質問する場合など。
   // 具体的な用語は照合し、仕事と状況のどちらか一方では候補を出さない。
+  // 相談の前置きは、業務と状況の両方がそろったときに限って補う。
+  // 担当者、時期、判断の段階など。分野名や具体的な品番は残す。
+  const requestWords=new Set(('不安 心配 資料 相談 やり方 通常 普通 連絡 取引先 相手 自分 自社 会社 業務 関連 '+
+    '実務 実際 リアル 本当 実話 紹介 案内 工夫 方法 判断 作業 自動 活用 導入 段階 経過 結果 正常 正確 精度 条件 対応 別々 途中 '+
+    '社員 担当 担当者 同僚 スタッフ 案件 人間 翌日 明日 今日 昨日 毎回 日々 計算 手順 仕組み 原因 対策 確認 チェック 具体例 事例 '+
+    'チェック表 管理表 対象 場合 一部 全部 自動化 複数 一緒').split(' '));
   function bySubject(rows,text,tokens) {
     if (text.length<9 || !/[ぁ-ん]/.test(text)) return [];
     const nouns=tokens.filter(t=>!context.has(t) && /^[\p{Script=Han}\p{Script=Katakana}ー]+$/u.test(t));
@@ -125,7 +131,11 @@
       // 「自動車」の一部が「自動」で一致しただけでは対象にしない。
       const covers=t=>words.some(w=>w.includes(t) ||
         words.some(x=>w!==x && (w+x).includes(t) && text.includes(w+x)));
-      if (nouns.some(t=>!covers(t) && !fields.some(f=>f.includes(t)))) continue;
+      const phrases=normal(item.phrases);
+      const missing=t=>!covers(t) && !fields.some(f=>f.includes(t)) && !phrases.includes(t);
+      // 「もう一回見る」のように数と動詞が同じ語にまとめられる場合にも対応する。
+      const prefatory = t=>requestWords.has(t) || /^一(回|度)(見|読|探|聞)?$/.test(t);
+      if (nouns.some(t=>missing(t) && !(item.guide && prefatory(t)))) continue;
       matches.push({item,preview:item.d,words,concept:label,suggest:true,score:groups.length*5+words.length});
     }
     return matches.sort((a,b)=>b.score-a.score);
@@ -146,10 +156,10 @@
       if (label.length<3 || !/[ぁ-ん]/.test(label) || !sentence.includes(label) || tokens.includes(label)) continue;
       if (tokens.filter(t=>label.includes(t)).length<2) tokens.push(label);
     }
-    if (tokens.length<2) return direct;
+    if (!tokens.length || typeof Intl.Segmenter!=='function') return direct;
     const codes=sentence.match(/[a-z0-9]+(?:[-._][a-z0-9]+)*/g)||[];
     // 質問中の回数や問題数も、具体的な条件として残す。
-    const quantities=sentence.match(/\d+(?:つ|件|問|回|円|万円|本|日間)/g)||[];
+    const quantities=sentence.match(/(?:毎?[年月週日])?\d+(?:つ|件|問|回|円|万円|本|日間)/g)||[];
     for (const term of quantities) if (!tokens.includes(term)) tokens.push(term);
     const required=codes.filter(t=>t!=='ai' && (t.length>1 || !/^\d$/.test(t)));
     const pool=rows.filter(item=>[...required,...quantities].every(code=>index(item).some(f=>f.includes(code))) &&
@@ -168,7 +178,7 @@
         return main.length>=2 && main.every(t=>index(row.item)[0].includes(t));
       };
       choices=[
-        ...choices.filter(directTopic),
+        ...choices.filter(directTopic).map(row=>byTopic.find(t=>t.item===row.item) || row),
         ...byTopic.filter(row=>!found.has(row.item)),
         ...choices.filter(row=>!directTopic(row))
       ];
@@ -195,6 +205,21 @@
   const list = page.querySelector('#search-results');
   const info = page.querySelector('#search-status');
   const refinements = page.querySelector('#search-retry');
+  const directory = page.querySelector('#work-questions');
+  const point = page.querySelector('#search-point');
+  // 編集済みの質問に合うときだけ、同じ回答と記事の該当箇所を検索結果の上に置く。
+  // 引用文や単語の一致しかない場合は、記事一覧の検索結果だけを表示する。
+  function highlightGuide(found) {
+    if (!point || !directory || !found?.concept || !found.item.guide) return;
+    const entry = document.getElementById('ask-'+found.item.guide);
+    if (!entry || !directory.contains(entry)) return;
+    const label = element('p','近い質問　／　AIの鬼編集部');
+    label.className='wq-topic';
+    const question=element('h2',entry.querySelector('summary').textContent);
+    const answer=entry.querySelector('.wq-answer');
+    point.replaceChildren(label,question,...Array.from(answer.children,e=>e.cloneNode(true)));
+    point.hidden=false;
+  }
   const getQuery = () => (new URLSearchParams(location.search).get('q') || '').slice(0,120);
   let data = null, retry = false, timer;
   const element = (tag,text) => {
@@ -228,6 +253,9 @@
     list.replaceChildren();
     refinements.replaceChildren();
     refinements.hidden = true;
+    if (point) { point.hidden=true; point.replaceChildren(); }
+    if (directory) directory.hidden=!!query;
+    page.classList.remove('has-results');
     if (!query) { info.textContent = '検索したい言葉を入力してください。'; return; }
     if (retry) {
       info.textContent = 'データを読み込めませんでした。接続を確認して、もう一度「検索」を押してください。';
@@ -235,6 +263,8 @@
     }
     if (!data) { info.textContent = '記事を読み込んでいます…'; return; }
     const found = search(data,query);
+    page.classList.toggle('has-results',found.length>0);
+    highlightGuide(found[0]);
     info.textContent = found[0]?.suggest ? '質問に関連する候補　'+found.length+'件' :
       found.length ? '「' + query + '」の検索結果　' + found.length + '件' :
       '一致する記事がありません。短い言葉に変えるか、上の検索例を試してください。';
@@ -242,6 +272,7 @@
       info.append(element('span',query));
     }
     if (!found.length) {
+      if (directory) directory.hidden=false;
       const terms=simpler(data,query);
       if (terms.length) {
         info.firstChild.textContent='一致する記事はありません。';

@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import business, config, field, inbox, indexnow, link_check, moved, pilot, results, seo
+from . import business, config, field, inbox, indexnow, link_check, moved, pilot, questions, results, seo
 from .i18n import t as _t
 
 neon = None  # 新サイトは DB を使わない。記事の正本は content/articles/*.ja.md
@@ -1196,7 +1196,7 @@ class Builder:
         # 仕事と記事の種類を掛け合わせて絞り込む。一覧の全リンクはHTMLに残す。
         list_desc = "見積・受注、事務・会議、製造・在庫、サイト・集客、業務の自動化から、AIの比較実測、失敗事例、練習問題を探せます。"
         ctx = self._ctx(lang, depth=1, active="articles", path="articles/", page_description=list_desc)
-        ctx.update(articles=newest, topics=topics, category=None, pagination=None,
+        ctx.update(articles=newest, topics=topics, category=None, pagination=None, work_questions=questions.GROUPS,
                    evidence=list(dict.fromkeys(a["evidence"] for a in newest)))
         ctx["jsonld"] = seo.build_jsonld(
             self.base_url, lang, "articles",
@@ -1312,6 +1312,7 @@ class Builder:
                         raise ValueError(f"{slug} の段落 [{marker}] が1件ではありません")
                     text = text.replace(f"[{marker}]", title + " " + self._url_for(lang, f"articles/{slug}/#{anchor}"))
             a["plain"] = text
+        ctx["work_questions"] = questions.GROUPS
         self.search_json = seo.build_search_index(lang, [], [], newest, faqs)
         ctx["search_version"] = hashlib.sha256(self.search_json.encode()).hexdigest()[:12]
         self._write(lang, "search", self.env.get_template("search.html").render(**ctx))

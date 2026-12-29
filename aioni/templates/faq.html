@@ -12,6 +12,7 @@
 <section class="section">
   <div class="wrap faq-wrap">
     <nav class="faq-jump" aria-label="よく使われるページ">
+      <a href="{{ rel }}articles/#work-questions">仕事の質問から探す</a>
       <a href="#faq-missing">旧URLから記事を探す</a>
       <a href="{{ rel }}lab/">56問を試す</a>
       <a href="{{ rel }}lab/results/">AIの回答を比べる</a>
@@ -43,6 +44,7 @@
       <summary><span class="faq-q">{{ f.q }}</span></summary>
       <div class="faq-a">
         <p>{{ f.a }}</p>
+        {% if f.id == "faq-use" %}<p><a href="{{ rel }}lab/#paper">配布用の実務演習12問と答え合わせを見る</a></p>{% endif %}
         {% if f.id == "faq-perfect" %}<p><a href="{{ rel }}articles/ai-order-change-mails/#inbox">受信メール29通の追試で分かれた判断を読む →</a></p>{% endif %}
         {% if f.id == "faq-missing" %}{% include "moved.html" %}{% endif %}
         {% if f.id in more %}

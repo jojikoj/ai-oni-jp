@@ -106,3 +106,32 @@ test('単語が一致した別の仕事の記事が増えたときも、尋ね�
   assert.equal(search([second,target],q+' X77').length,0);
   assert.equal(search([second,target],'広告の手直しにかける時間を計算したい')[0].item,second);
 });
+
+test('注文が決まる前の増量相談や受信順を探せる。明示の品番や別分野は外さない',()=>{
+  const help={t:'受注の訂正',d:'発注総数を確認します',guide:'order',terms:'注文 受注 相談 保留',u:'articles/ai-order-change-mails/',
+    context:['受注メールの変更','受注 発注 注文','確定 増や 時系列'],phrases:'取引先に注文内容を確認。メールの時系列'};
+  const q='取引先から「もっと増やせますか」と来たメールをAIに読ませたら、注文確定にされそうで不安です。防ぐ方法を実際に試せる資料はありますか？';
+  const hit=search([help],q)[0];
+  assert.equal(hit.item,help);
+  assert.equal(hit.concept,'受注メールの変更');
+  assert.equal(search([help],'注文メールを時系列に並べてAIに読ませたい')[0].item,help);
+  for(const input of [q+' R999',q+'R999',q+' 損害保険',q+'裁判手続きについて知りたい','ホテルの宴会を予約確定するメールを作る']) {
+    assert.equal(search([help],input).length,0,input);
+  }
+});
+test('対象外の自動運転や採用の候補を、業務の自動化やAI検索にすり替えない',()=>{
+  const rows=[{t:'業務自動化の点検記録',guide:'log',context:['業務の稼働記録','定期 自動','稼働 処理 実行 動い','記録 確認 ログ']},
+    {t:'社名を含むAIの回答を調べる',guide:'check',context:['AIが自社を紹介するか','ai','会社 企業','候補 紹介 検索']}];
+  for(const input of ['自動車が毎日動いたか調べる記録表がほしい','社用車の自動運転がきちんとできているか記録で確認したい','AIで会社の採用候補を自動で選びたい']) {
+    assert.equal(search(rows,input).length,0,input);
+  }
+});
+
+test('週1本を聞かれたときに、月1本の記述で代用しない',()=>{
+  const faq={t:'AIの鬼の記事は毎週更新ですか？',d:'更新頻度は週1本などの固定本数では決めていません。',k:'faq'};
+  const calendar={t:'AIの鬼の更新表',d:'月1本の作業です。'};
+  const rows=[calendar,faq];
+  assert.deepEqual(search(rows,'AIの鬼は週1本の更新ですか？').map(h=>h.item),[faq]);
+  assert.deepEqual(search(rows,'AIの鬼は月1本の更新ですか？').map(h=>h.item),[calendar]);
+  assert.equal(search(rows,'AIの鬼は週3本の更新ですか？').length,0);
+});

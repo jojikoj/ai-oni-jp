@@ -196,3 +196,6 @@
   .test-input,.test-source button,.grade-save {display:none}
   .score dl>div,.pair-totals,.pair-values,.pair-all tr {break-inside:avoid}
 }
+.lab-paper {margin:16px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:20px;row-gap:5px;scroll-margin-top:76px;padding:13px 0;border-block:1px solid var(--line-strong)}
+.lab-paper a {font-size:.98rem;color:var(--key);font-weight:650;line-height:1.75;text-decoration:underline;text-underline-offset:4px}
+.lab-paper p {font-size:.88rem;color:var(--muted);line-height:1.73;margin:0;flex:1 1 300px}
