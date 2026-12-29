@@ -86,6 +86,9 @@
         {% if q.featured %}
         <p class="case-note">{{ q.featured[2] }}{% if q.code == 'D12' %}<a href="{{ rel }}lab/#trace">判定が合っていても、番号を2行とも誤った追試を確認する →</a>{% endif %}</p>
         {% endif %}
+        {% if q.code == 'O03' %}
+        <p class="case-note">引用を含む29通の追試では、同じ変更相談に対して40個と答えた回がありました。<a href="{{ rel }}articles/ai-order-change-mails/#inbox">追試で回答が分かれた条件を見る →</a></p>
+        {% endif %}
         <details class="case-rules">
           <summary>{{ '台帳と照合ルールを確かめる' if q.key == 'invoice' else '前提と業務ルールを確かめる' }}</summary>
           <p>{{ trial.data.task }}</p>

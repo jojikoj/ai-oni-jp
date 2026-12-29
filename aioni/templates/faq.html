@@ -43,6 +43,7 @@
       <summary><span class="faq-q">{{ f.q }}</span></summary>
       <div class="faq-a">
         <p>{{ f.a }}</p>
+        {% if f.id == "faq-perfect" %}<p><a href="{{ rel }}articles/ai-order-change-mails/#inbox">受信メール29通の追試で分かれた判断を読む →</a></p>{% endif %}
         {% if f.id == "faq-missing" %}{% include "moved.html" %}{% endif %}
         {% if f.id in more %}
         <a class="arrow-link" href="{{ rel }}{{ more[f.id][0] }}">{{ more[f.id][1] }} <span aria-hidden="true">→</span></a>

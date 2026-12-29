@@ -1,0 +1,61 @@
+<section id="mailbox" class="mailbox" aria-labelledby="mailbox-title">
+  <p class="mb-kicker">受注メールの追試　／　架空の29通</p>
+  <p id="mailbox-title">発注総数と受信順を別々に採点</p>
+  <p>1回の回答に16件の注文が入ります。受信順と発注総数を、それぞれ基準と照合します。</p>
+  <div data-mailbox-tools hidden>
+    <label for="mb-mode">メールの並び方と指示を選ぶ</label>
+    <select id="mb-mode">
+      {% for key,label in inbox_modes %}
+      <option value="{{ key }}"{% if key=='inbox-short' %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <p id="mb-condition" class="mb-minor"></p>
+    <p>入力せずに実際の回答例を試せます。</p>
+    <div class="mb-examples">
+      <button type="button" data-mb-example="claude">Claudeの例</button>
+      <button type="button" data-mb-example="gemini">Geminiの例</button>
+    </div>
+    <p class="mb-minor">選んだ条件での各AIの1回目です。編集部の基準で保留のものを、個数で返していないかを確認します。</p>
+    <div class="mb-output" id="mb-output" tabindex="-1" aria-live="polite" aria-atomic="true" hidden></div>
+    <div class="mb-record" id="mb-record" hidden>
+      <button type="button" id="mb-save">採点結果を保存（TXT）</button>
+      <span role="status" id="mb-status"></span>
+    </div>
+    <details id="mb-input">
+      <summary>手元のAIで試す</summary>
+      <p>下のボタンで、選んだ条件の指示と29通をまとめてコピーできます。AIで新しく会話を開き、貼り付けてください。実際の取引先のメールは使わないでください。</p>
+      <div class="mb-actions">
+        <button type="button" id="mb-copy">指示と29通をコピー</button>
+        <a id="mb-text" href="{{ asset }}static/inbox/inbox-short.txt">全文を見る</a>
+        <span id="mb-copied" role="status"></span>
+      </div>
+      <label hidden id="mb-manual">選択した指示とメールをコピー
+        <textarea rows="6" readonly></textarea>
+      </label>
+      <label for="mb-answer">返ってきた16件の回答（JSON）</label>
+      <p id="mb-hint" class="mb-minor">最初の「{」から最後の「}」まで貼り付けます。回答の入力、採点、保存は端末内で行い、入力内容は送信しません。</p>
+      <textarea spellcheck="false" id="mb-answer" autocomplete="off" aria-describedby="mb-hint mb-error" rows="5"></textarea>
+      <p id="mb-error" role="status" hidden></p>
+      <div class="mb-actions">
+        <button type="button" id="mb-grade">回答を採点する</button>
+        <button type="button" id="mb-clear">回答を消す</button>
+      </div>
+    </details>
+    <script id="mb-data" type="application/json">{{ inbox_data|tojson }}</script>
+  </div>
+  <noscript><p>画面内での採点にはJavaScriptが必要です。問題と回答のファイルはこのまま保存できます。</p></noscript>
+  <div class="mb-files">
+    <a href="{{ asset }}static/inbox/{{ inbox_archive }}" download="{{ inbox_archive }}">指示5本・受信29通・全回答を保存（ZIP）</a>
+    <details>
+      <summary>個別の指示と、採点に使った一覧</summary>
+      <ul>
+      {% for key,label in inbox_modes %}
+        <li><a href="{{ asset }}static/inbox/{{ key }}.txt">{{ label }}（TXT）</a></li>
+      {% endfor %}
+        <li><a href="{{ asset }}static/inbox/receipts.csv" download="receipts.csv">29通の受信時刻と引用元（CSV）</a></li>
+        <li><a href="{{ asset }}static/inbox/reference.csv" download="reference.csv">16件の基準と理由（CSV）</a></li>
+        <li><a href="{{ asset }}static/inbox/answers.csv" download="answers.csv">4条件384件と追加確認96件の記録（CSV）</a></li>
+      </ul>
+    </details>
+  </div>
+</section>
