@@ -1168,7 +1168,11 @@ class Builder:
         by_slug = {a["slug"]: a for a in articles}
         trials = field.read_trials(by_slug)
         topics = field.topic_index(newest)
-        recent = [a for a in newest if not a["trial"]][:3]
+        # 最新の比較実測も1本掲載。ほかの実測は下の分野別一覧から読める。
+        lead_trial = next((a for a in newest if a["trial"]), None)
+        recent = [a for a in newest if not a["trial"] or a is lead_trial][:3]
+        # 同日に複数あるときは、読者が追試できる記事を先頭にする。
+        recent.sort(key=lambda a:(a["date"], bool(a["trial"])), reverse=True)
         ctx.update(by_slug=by_slug, trials=trials, topics=topics, recent=recent,
                    failures=[a for a in newest if a["category"] == "shippai" and a not in recent][:3])
         ctx.update(articles=newest, hero_copy=config.HERO_COPY,
@@ -1196,7 +1200,8 @@ class Builder:
         self._write(lang, "articles", self.env.get_template("articles.html").render(**ctx))
 
         ctx = self._ctx(lang, depth=1, active="lab", path="lab/", page_description=field.LAB_DESCRIPTION)
-        ctx.update(trials=trials, methods=field.METHODS, title=field.LAB_TITLE,
+        ctx.update(trials=trials, title=field.LAB_TITLE,
+                   trace=field.read_trace(trials["invoice"]["data"]) if "invoice" in trials else None,
                    count=sum(t["count"] for t in trials.values()))
         ctx["jsonld"] = seo.build_jsonld(self.base_url, lang, "lab", trials=trials,
             trail=[(home_label, self._url_for(lang, "")), ("実務テスト", self._url_for(lang, "lab/"))])
@@ -1434,7 +1439,7 @@ _FOUR04_TPL = """{% extends "base.html" %}
     </form>
     <ul style="line-height:2.2;margin:1.5em 0">
       <li><a href="/articles/">記事一覧</a> — 仕事別の事例と練習問題</li>
-      <li><a href="/lab/">実務テスト</a> — 40問で手元のAIを試す</li>
+      <li><a href="/lab/">実務テスト</a> — 56問で手元のAIを試す</li>
       <li><a href="/search/">サイト内検索</a> — キーワードで探す</li>
       <li><a href="/about/">運営者について</a> — 誰が、どうやって書いているか</li>
     </ul>

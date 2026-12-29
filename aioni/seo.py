@@ -326,12 +326,13 @@ def _datasets(base: str, trials: dict) -> list[dict]:
     for key, trial in trials.items():
         data, n = trial["data"], trial["count"]
         files = f"{base}/static/lab/{key}"
+        modes = "と".join(trial["methods"].values())
         out.append({
             "@type": "Dataset", "@id": f"{base}/lab/#{key}", "url": f"{base}/lab/#{key}",
             "name": f"AIの鬼 実務テスト　{data['heading']}（{n}問）",
             "description": (f"{data['heading']}課題で、編集部が作成した架空の入力{n}件と事前の採点基準、"
-                "判定の理由を掲載。Claude Opus 5.6とGemini Hydrogenに基本の指示と業務ルール付きの"
-                f"指示で各3回依頼し、全{n * len(data['runs'])}件の回答を収録しました。"),
+                f"判定の理由を掲載。Claude Opus 5.6とGemini Hydrogenに{modes}で"
+                f"各3回依頼し、全{n * len(data['runs'])}件の回答を収録しました。"),
             "creator": {"@id": f"{base}/#organization"}, "inLanguage": "ja",
             "datePublished": trial["article"]["date"], "temporalCoverage": data["tested"],
             "isAccessibleForFree": True, "isPartOf": {"@id": f"{base}/#website"},
@@ -527,7 +528,8 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            "自社の記録には関係先の特定を防ぐため細部を変えたものがあります。",
            "比較実測は架空の課題に対する実際の回答です。練習問題・試算は導入実績ではありません。",
            "", "## 調べる・試す", "",
-           f"- [実務テスト40問]({base}/lab/): 課題と指示文、比較条件、採点、判定理由、全回答",
+           f"- [実務テスト56問]({base}/lab/): 課題と指示文、比較条件、採点、判定理由、全回答",
+           f"- [請求書の追試]({base}/lab/#trace): 画像から書き写した番号、該当行、判定を分けて採点",
            f"- [業務自動化の点検表]({base}/pilot/): 自社の失敗12件から作った記録用紙。空欄のCSVと入力中の記録の保存に対応",
            f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
            f"- [AI検索での見え方]({base}/check/): 会社名を基にした参考調査",
@@ -550,7 +552,7 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
     from .i18n import t
     idx = [
         {"t": field.LAB_TITLE, "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
-         "terms": "比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト"},
+         "terms": "比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録"},
         {"t": pilot.TITLE, "d": pilot.DESCRIPTION, "u": "pilot/", "k": "tool",
          "terms": "失敗事例 自動化 点検表 確認 チェックリスト 止める条件",
          "body": " ".join(" ".join(item[1:]) for item in pilot.ITEMS)},
@@ -591,6 +593,10 @@ def build_llms_full(base: str, articles_ja: list[dict], articles_en: list[dict],
                     "", a["excerpt"], "", a["plain"], ""])
         if a["trial"]:
             out += [f"入力・基準・回答全件　{base}/static/lab/{a['trial']}-results.json", ""]
+        if a["trial"] == "invoice":
+            out += [f"照合画像　{base}/static/lab/ledger.png",
+                    f"番号の転記も確かめた別試験　{base}/static/lab/invoice-trace-results.json",
+                    f"検算用のExcel　{base}/static/lab/invoice-practice.xlsx", ""]
         q = a.get("practice")
         if q:
             out += ["確認問題　" + q["question"], "答え　" + q["choices"][q["correct"]], q["reason"], ""]

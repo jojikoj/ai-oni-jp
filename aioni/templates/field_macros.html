@@ -1,9 +1,12 @@
 {% macro photo(a, asset, eager=false, named=false) -%}
   {% if a.hero %}
+  {% set thumb = a.thumbnail and not named %}
+  {% if thumb %}<picture><source type="image/webp" srcset="{{ asset }}static/thumbs/{{ a.thumbnail }}">{% endif %}
   <img src="{{ (asset ~ 'static/img/' ~ a.hero) if a.hero_is_local else a.hero }}"
        alt="{{ (a.hero_alt or a.title) if named else '' }}"
        {% if a.size %}width="{{ a.size[0] }}" height="{{ a.size[1] }}"{% endif %}
        loading="{{ 'eager' if eager else 'lazy' }}" decoding="async">
+  {% if thumb %}</picture>{% endif %}
   {% endif %}
 {%- endmacro %}
 

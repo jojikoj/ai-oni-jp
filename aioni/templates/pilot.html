@@ -15,7 +15,7 @@
   <noscript><p>点検する内容と対応案はこのまま読めます。入力にはJavaScriptを有効にするか、CSVをお使いください。</p></noscript>
   <div class="pilot-grid">
     <div class="pilot-inputs">
-      <section id="scope" class="count-panel" data-enhance hidden>
+      <section id="scope" class="count-panel" data-enhance>
         <div class="pilot-heading">
           <h2>試した仕事と回数</h2>
           <button class="use-pilot" type="button" id="pilot-example">例を入れる</button>
@@ -31,10 +31,10 @@
           {% endfor %}
         </div>
         <p id="counts-note">開始した中で完了した回、そのうち受け手が結果を確認できた回を数えます。作業途中も「未完了」に含みます。</p>
-        <p id="pilot-diff" role="status"></p>
+        <p id="pilot-diff" role="status">回数を入れると、どこで差が出たかを表示します。</p>
         <p class="pilot-note">個人名や取引先の情報は書かず、業務名だけにしてください。入力はこの画面内で処理し、ページを閉じると消えます。</p>
       </section>
-      <div class="pilot-jump" data-enhance hidden><a class="quiet" href="#report">記録を確認 <span data-mini></span> ↓</a></div>
+      <div class="pilot-jump" data-enhance><a class="quiet" href="#report">記録を確認 <span data-mini>0 / 12</span> ↓</a></div>
       <div class="pilot-list">
         {% set step = namespace(n=0) %}
         {% for group in groups %}
@@ -46,7 +46,7 @@
             <div class="pilot-tag"><span>問{{ step.n }}</span>元の記録 {{ number }}</div>
             <h3 id="title-{{ number }}">{{ title }}</h3>
             <p>{{ check }}</p>
-            <div class="pilot-choice" role="radiogroup" aria-labelledby="title-{{ number }}" data-enhance hidden>
+            <div class="pilot-choice" role="radiogroup" aria-labelledby="title-{{ number }}" data-enhance>
               {% for value, word in [('open','未確認'),('ok','確認済み'),('fix','要対応'),('skip','対象外')] %}
               <label><input type="radio" name="case-{{ number }}" autocomplete="off" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ word }}</span></label>
               {% endfor %}
@@ -55,13 +55,13 @@
           </section>
           {% endfor %}
           {% if not loop.last %}
-          <div class="pilot-jump" data-enhance hidden><a class="quiet" href="#report">ここまでの記録を確認 <span data-mini></span> ↓</a></div>
+          <div class="pilot-jump" data-enhance><a class="quiet" href="#report">ここまでの記録を確認 <span data-mini>0 / 12</span> ↓</a></div>
           {% endif %}
         </section>
         {% endfor %}
       </div>
     </div>
-    <aside class="pilot-out" id="report" data-enhance hidden>
+    <aside class="pilot-out" id="report" data-enhance>
       <h2>今回の記録</h2>
       <div class="pilot-meter-line"><span>確認状況</span><b id="pilot-meter-value"></b></div>
       <progress id="pilot-meter" value="0" max="12" aria-label="確認状況"></progress>

@@ -1,0 +1,38 @@
+<details class="solutions trace" id="trace">
+  <summary>追試　判定が合っていても、番号は正しい？</summary>
+  <p>本試験と同じ画像から、請求番号欄の転記（空欄を含む32行）、対応する台帳の行、最後の判定を別々に採点します。まずは「追試の回答例」で、判定は全問合っているのに番号が違った回をお試しください。</p>
+  <div class="lab-work">
+    <section class="test-source">
+      <h3>1　同じ画像に指示を添える</h3>
+      <p>最初の16問とは別の会話で試します。保存した画像と、下の指示文を一緒に渡してください。</p>
+      <div class="text-variant">
+        <div class="variant-head">
+          <strong>追試の指示</strong>
+          <button class="quiet" type="button" data-text="invoice-trace" data-with-image hidden>指示をコピー</button>
+        </div>
+        <a class="ledger-link" href="{{ asset }}static/lab/ledger.png" download>照合用の画像を保存（PNG）</a>
+        <details>
+          <summary>追試の指示文を読む</summary>
+          <pre id="invoice-trace" tabindex="0">{{ trace.prompt }}</pre>
+          <a download href="{{ asset }}static/lab/invoice-trace.txt">テキストを保存（TXT）</a>
+        </details>
+      </div>
+      <div class="status-note" data-copy-status role="status"></div>
+    </section>
+    <section class="test-input">
+      <h3><label for="trace-answer">2　追試の回答を貼り付ける</label></h3>
+      <p id="trace-hint">invoice、matches、decisionを含む回答を、最初の「{」から最後の「}」まで貼ります。</p>
+      <textarea id="trace-answer" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" rows="4" aria-describedby="trace-hint"></textarea>
+      <div class="grade-actions">
+        <button type="button" class="action" data-run disabled>追試を採点</button>
+        <button type="button" class="quiet" data-demo disabled>追試の回答例</button>
+        <button type="button" class="trace-reset" data-erase disabled>消去</button>
+      </div>
+    </section>
+  </div>
+  <div class="score" tabindex="-1" role="status" data-comparison hidden></div>
+  <div class="downloads"><a href="{{ asset }}static/lab/invoice-trace-results.json" download>追試全6回の転記・該当行・判定（JSON）</a>
+    <a href="{{ rel }}articles/ai-invoice-duplicate-check/">追試の結果を読む →</a></div>
+  <script type="application/json" data-expected>{{ trace.expected|tojson }}</script>
+  <script type="application/json" data-saved>{{ trace.example|tojson }}</script>
+</details>

@@ -8,9 +8,9 @@
   <div class="field-wrap">
     <p class="brand-line">{{ hero_brand_sub }}</p>
     <h1><span>{{ hero_copy[0] }}</span><span>{{ hero_copy[1] }}</span></h1>
-    <p class="front-sub">見積もり、受注、議事録。<br class="small-only">実際の回答と、人が直したところを公開。</p>
+    <p class="front-sub">見積もり、請求書、議事録。<br class="small-only">実際の回答と、人が直したところを公開。</p>
     <div class="front-actions">
-      <a class="go" href="{{ rel }}lab/">自分のAIを試す<span>40問</span></a>
+      <a class="go" href="{{ rel }}lab/">自分のAIを試す<span>56問</span></a>
       <a href="{{ rel }}articles/">記事を探す <span aria-hidden="true">→</span></a>
     </div>
   </div>
@@ -57,15 +57,15 @@
   <section class="reading-block front-trials">
     <div class="line-head">
       <h2>同じ問題を、2つのAIに。</h2>
-      <a href="{{ rel }}lab/">40問を試す <span aria-hidden="true">→</span></a>
+      <a href="{{ rel }}lab/">56問を試す <span aria-hidden="true">→</span></a>
     </div>
-    <p>架空の業務をClaudeとGeminiに3回ずつ依頼。指示を変えた結果と、実際の回答を公開しています。</p>
-    <div class="three-up">
+    <p>同じ仕事をClaudeとGeminiに頼み、指示の詳しさや表の渡し方を変えて、各条件で3回ずつ試しました。</p>
+    <div class="three-up practice-grid">
       {% for k,trial in trials.items() %}
       <section class="trial-story">
         <div class="trial-label"><span>比較実測</span> {{ trial.count }}問</div>
         <h3><a href="{{ rel }}articles/{{ trial.article.slug }}/">{{ trial.article.short }}</a></h3>
-        <p>{{ {'price':'5袋で端数が消えたとき、単価の入力ルールで答えが変わりました。','order':'変更、再送、分納。注文数が0個の行と保留の行を分けました。','meeting':'試験だけ承認された案を、全店での採用と区別できるか確かめました。'}[k] }}</p>
+        <p>{{ {'invoice':'取引先も金額も同じ。請求番号の英字Oと数字0を、画像の表でも見分けられるか。','price':'5袋で端数が消えたとき、単価の入力ルールで答えが変わりました。','order':'変更、再送、分納。注文数が0個の行と保留の行を分けました。','meeting':'試験だけ承認された案を、全店での採用と区別できるか確かめました。'}[k] }}</p>
         <div class="duo"><a href="{{ rel }}articles/{{ trial.article.slug }}/">結果を読む</a><a href="{{ rel }}lab/#{{ k }}">{{ trial.count }}問を試す →</a></div>
       </section>
       {% endfor %}

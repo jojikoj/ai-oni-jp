@@ -177,7 +177,7 @@
        完全に一致させること。ここがズレると受付側で弾かれ、
        送信は成功したように見えて誰にも届かない。 #}
     site_key: "aioni",
-    site_origin: "https://ai-oni.com",  /* 共通GASの送信元チェックの登録値（旧ドメインのまま。実際の送信ページは本文の流入元に残る） */
+    site_origin: "https://ai-oni.com",  /* 共通GASの送信元チェックの登録値（旧ドメインで登録済み。公開サイトの正規URLは ai-oni.jp） */
     access_key: {{ (form_access_key or '')|tojson }},
     labels: {
       kind: "{{ t('form.kind') }}", company: "{{ t('form.company') }}",

@@ -24,7 +24,7 @@
 
   {% for key,trial in trials.items() %}
   {% set test=trial.data %}
-  <section class="trial" id="{{ key }}" data-experiment="{{ key }}" aria-labelledby="{{ key }}-heading">
+  <section class="trial" id="{{ key }}" data-experiment="{{ key }}" data-sample-label="{{ trial.sample_label }}" aria-labelledby="{{ key }}-heading">
     <div class="trial-top">
       <div>
         <p class="micro">実務テスト 0{{ loop.index }}　／　{{ trial.count }}問</p>
@@ -36,15 +36,22 @@
     <div class="lab-work">
       <section class="test-source">
         <h3>1　指示と問題を選ぶ</h3>
+        {% if key == 'invoice' %}
+        <p>初めに文字の表を試します。次は新しい会話を開き、下の画像を保存して「画像の表」の指示文と一緒に渡してください。</p>
+        {% else %}
         <p>初めは基本の指示で試します。次に新しい会話を開き、業務ルールを加えて比べてください。</p>
-        {% for mode, label in methods.items() %}
+        {% endif %}
+        {% for mode, label in trial.methods.items() %}
         <div class="text-variant">
           <div class="variant-head">
             <strong>{{ label }}</strong>
-            <button type="button" class="quiet" data-text="{{ key }}-{{ mode }}" hidden>コピー</button>
+            <button type="button" class="quiet" data-text="{{ key }}-{{ mode }}" aria-label="{{ trial.article.short }}の{{ label }}{% if mode == 'image' %}の指示{% endif %}をコピー" {% if mode == 'image' %}data-with-image {% endif %}hidden>{{ "指示をコピー" if mode == "image" else "コピー" }}</button>
           </div>
+          {% if mode == 'image' %}
+          <a class="ledger-link" href="{{ asset }}static/lab/ledger.png" download>照合用の画像を保存（PNG）</a>
+          {% endif %}
           <details>
-            <summary>指示と{{ trial.count }}問を読む</summary>
+            <summary>{% if mode == 'image' %}画像と一緒に渡す指示文を読む{% else %}指示と{{ trial.count }}問を読む{% endif %}</summary>
             <pre tabindex="0" id="{{ key }}-{{ mode }}">{{ test[mode ~ '_text'] }}</pre>
             <a href="{{ asset }}static/lab/{{ key }}-{{ mode }}.txt" download>テキストを保存（TXT）</a>
           </details>
@@ -55,17 +62,32 @@
       <section class="test-input">
         <h3><label for="{{ key }}-answer">2　AIの回答を貼り付ける</label></h3>
         <p>回答は問題番号と答えを並べたJSON形式です。AIの回答例でも動きを確かめられます。</p>
-        <textarea id="{{ key }}-answer" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" rows="4" maxlength="20000"
-           placeholder='例　{{ "{" }}"{{ test.cases[0].id }}": {% if key == "meeting" %}"保留"{% else %}{{ test.cases[0].answer }}{% endif %}, … }' aria-describedby="{{ key }}-hint"></textarea>
+        <textarea id="{{ key }}-answer" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" rows="4"
+           placeholder='例　{{ "{" }}"{{ test.cases[0].id }}": {% if test.cases[0].answer is string %}"{{ test.cases[0].answer }}"{% else %}{{ test.cases[0].answer }}{% endif %}, … }' aria-describedby="{{ key }}-hint"></textarea>
         <p id="{{ key }}-hint" class="lab-hint">説明文を除き、最初の「{」から最後の「}」までを貼ります。</p>
         <div class="grade-actions">
           <button type="button" data-grade class="action" disabled>採点する</button>
           <button type="button" class="quiet" data-example disabled>回答例で試す</button>
           <button type="button" data-reset disabled>消去</button>
         </div>
+        {% if key == 'invoice' %}
+        <p class="ledger-sample">回答例は、英字のOと数字の0で判定が分かれた回です。</p>
+        <div class="extra-links">
+          <a href="{{ asset }}static/lab/invoice-practice.xlsx" download class="ledger-link">数式で検算する（Excel）</a>
+          <a class="ledger-link" href="#trace">番号の転記も採点する ↓</a>
+        </div>
+        {% endif %}
       </section>
     </div>
     <div class="score" tabindex="-1" data-score aria-live="polite" hidden></div>
+    {% if key == 'invoice' %}
+    {% include "invoice_trace.html" %}
+    <details class="solutions ledger-sheet">
+      <summary>照合用の画像を表示する</summary>
+      <img src="{{ asset }}static/lab/ledger.png" width="1120" height="792" loading="lazy" alt="登録済み台帳16行と受領分16行。『文字の表』に同じデータを掲載">
+      <a href="{{ asset }}static/lab/ledger.png">画像を原寸で開く（1,120 × 792）</a>
+    </details>
+    {% endif %}
     <details class="solutions">
       <summary>全{{ trial.count }}問の入力・答え・判定理由を見る</summary>
       <dl>
@@ -84,7 +106,7 @@
         {% for model, rows in trial.summary|groupby('name') %}
         <table>
           <caption>{{ model }}</caption>
-          <thead><tr><th scope="col">指示</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th></tr></thead>
+          <thead><tr><th scope="col">{{ "入力" if key == "invoice" else "指示" }}</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th></tr></thead>
           <tbody>
             {% for row in rows %}
             <tr><th scope="row">{{ row.method }}</th>
@@ -100,6 +122,9 @@
         {% if key == 'price' %}
         <h3>合計が整数でも、単価は小数。</h3>
         <p>基本の指示で違ったのはP03とP10。ともに計算は合っています。単価欄に入力できない場合に注文全体を止めるルールを、基本の指示には書いていません。</p>
+        {% elif key == 'invoice' %}
+        <h3>一度だけ、別の番号を「一致」と判定。</h3>
+        <p>台帳は英字のOを含む「LO-74」、受領分D12は数字の0を含む「L0-74」。文字で渡した6回は区別できました。画像ではGeminiの3回目だけ「一致」と答えました。回答から誤りの原因までは特定できません。</p>
         {% elif key == 'order' %}
         <h3>受信順をそろえた短い例で全問一致。</h3>
         <p>全数取消は0、変更を相談中なら保留。どちらも区別できました。実際の長いメールから注文ごとに切り分ける作業は含みません。</p>
@@ -115,7 +140,7 @@
       </div>
     </div>
     <script type="application/json" data-key>{{ test.cases|tojson }}</script>
-    <script type="application/json" data-sample>{{ (test.runs|selectattr('ai','equalto','claude')|selectattr('mode','equalto','short')|first).out|tojson }}</script>
+    <script type="application/json" data-sample>{{ trial.sample|tojson }}</script>
     <div class="lab-jumps">
       {% for k,t in trials.items() if k != key %}<a href="#{{ k }}">{{ t.article.short }} →</a>{% endfor %}
     </div>
@@ -125,11 +150,12 @@
   <section class="lab-method" id="method">
     <h2>検証の条件と読み方</h2>
     <dl>
-      <div><dt>実施日・担当</dt><dd>2026年12月29日、AIの鬼編集部（株式会社TOE）。実在の受注や会議の記録は使用していません。</dd></div>
+      <div><dt>実施日・担当</dt><dd>2026年12月29日、AIの鬼編集部（株式会社TOE）。実在の請求書、受注や会議の記録は使用していません。</dd></div>
       <div><dt>使ったAI</dt><dd>Claude CodeのClaude Opus 5.6（high）と、Antigravity CLIで選択したGemini Hydrogen（gemini-4-hydrogen-high）。サービスや設定が変われば回答も変わります。</dd></div>
-      <div><dt>試し方</dt><dd>3つの課題ごとに、基本の指示と業務ルールを追加した指示を比較しました。毎回新しい会話で1課題をまとめて渡し、外部資料やツールを使わずに回答するように指示。各条件3回、計36回の依頼です。</dd></div>
-      <div><dt>採点</dt><dd>実施前に決めた答えと問題番号ごとに照合。40問 × 2種類の指示 × 2つのAI × 3回で480件の判定です。独立した問題は40問です。実務全体の正確さやAIの優劣は推定できません。</dd></div>
-      <div><dt>このページの採点</dt><dd>金額・個数は整数、分類は指定の文字で判定します。未回答は一致に含めません。「回答例で試す」は各課題でClaudeに基本の指示を渡した1回目の記録です。入力欄で内容を変えて再採点もできます。</dd></div>
+      <div><dt>試し方</dt><dd>価格改定、受注メール、議事録は基本の指示と業務ルール付きの指示を比較。請求書は照合ルールを共通にし、文字の表と画像の表を比較しました。新しい会話に1課題をまとめて渡し、請求書の画像を開く操作を除いてツールを使わずに回答するよう指定。各条件3回、計48回の依頼です。</dd></div>
+      <div><dt>採点</dt><dd>実施前に決めた答えと問題番号ごとに照合。56問 × 2条件 × 2つのAI × 3回で672件の判定です。同じ問題を繰り返しており、問題数は56問です。実務全体の正確さやAIの優劣は推定できません。</dd></div>
+      <div><dt>このページの採点</dt><dd>金額・個数は整数、分類は指定の文字で判定します。未回答は一致に含めません。「回答例で試す」は請求書だけGeminiに画像を渡した3回目、他はClaudeに基本の指示を渡した1回目の記録です。入力欄で内容を変えて再採点もできます。</dd></div>
+      <div><dt>請求書の追試</dt><dd>画像から書き写した番号と該当行も返すように変え、各AIに3回ずつ、計6回依頼しました。最初の48回とは別集計です。追試の回答例にはGeminiの2回目を使用しています。</dd></div>
       <div><dt>データ</dt><dd>比較表は問題ごとの基準と12回分の回答。JSONには実際に使った指示文と各回答の値も含みます。判定の違いにお気づきの際は<a href="{{ rel }}contact/">問題番号を添えてお知らせください</a>。</dd></div>
     </dl>
     <a class="arrow-link" href="{{ rel }}roi/">人が再確認する時間を含めて費用対効果を試算する →</a>

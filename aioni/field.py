@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import hashlib
 from collections import Counter
 from pathlib import Path
 import re
@@ -36,6 +37,18 @@ def dimensions(name: str) -> tuple[int, int] | None:
 
 
 
+def thumbnail(name: str) -> str | None:
+    """原図を差し替えた場合に前のサムネイルを表示しない。未作成時は原図を使う。"""
+    if not name or Path(name).name != name:
+        return None
+    source = config.STATIC_DIR / "img" / name
+    if not source.is_file():
+        return None
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
+    target = f"{source.stem}-{digest}.webp"
+    return target if (config.STATIC_DIR / "thumbs" / target).is_file() else None
+
+
 TOPICS = {
     "sales": "見積・受注",
     "office": "事務・会議",
@@ -43,12 +56,13 @@ TOPICS = {
     "web": "サイト・集客",
     "work": "業務の自動化",
 }
-LAB_TITLE = "生成AIの実務テスト40問｜受注・単価・議事録を自分のAIで採点"
-LAB_DESCRIPTION = ("訂正メール16問、価格改定12問、議事録12問を無料で試せます。"
+LAB_TITLE = "生成AIの実務テスト56問｜請求書・単価・受注・議事録を自分のAIで採点"
+LAB_DESCRIPTION = ("請求書の照合16問、訂正メール16問、価格改定12問、議事録12問を無料で試せます。"
                    "指示文と架空の入力例をコピーして、AIが返した答えをブラウザ内で照合。"
                    "判定理由と、Claude・Geminiに各3回ずつ尋ねた全回答も公開します。")
 TRIALS = {
     "price": "ai-price-change-rounding",
+    "invoice": "ai-invoice-duplicate-check",
     "order": "ai-order-change-mails",
     "meeting": "ai-meeting-decisions",
 }
@@ -56,6 +70,7 @@ MODELS = {"claude": "Claude Opus 5.6", "gemini": "Gemini Hydrogen（High）"}
 METHODS = {"short": "基本の指示", "rules": "業務ルール付き"}
 DETAILS = {
     # 複数の職種に関係する記事は両方の入口に置き、URLはひとつのままにする。
+    "ai-invoice-duplicate-check": ("office sales", "請求書の照合", "二重登録 二重計上 重複 照合 経理 台帳 請求書 OCR 画像 Excel 検算 エクセル 表記ゆれ"),
     "ai-check-after-domain-move": ("web work", "移転後の診断エラー", "AI検索チェック AI診断 ホームページ 移転 ドメイン 送信 403"),
     "ai-price-change-rounding": ("sales office", "価格改定の端数処理", "単価 値上げ 見積もり 受注 丸め 出荷日"),
     "ai-order-change-mails": ("sales office", "訂正メールの注文数", "受注 発注 メール 見積もり 分納 取り消し"),
@@ -109,7 +124,8 @@ def enrich(articles: list[dict]) -> None:
             evidence = "失敗事例"
         else:
             evidence = "実践記録"
-        a.update(size=dimensions(a["hero"]), trial=keys.get(slug), evidence=evidence, topics=topics,
+        a.update(size=dimensions(a["hero"]), thumbnail=thumbnail(a["hero"]),
+                 trial=keys.get(slug), evidence=evidence, topics=topics,
                  subject=TOPICS[topics[0]], short=short,
                  keywords=" ".join(TOPICS[k] for k in topics) + " " + aliases,
                  practice=prompts.get(slug))
@@ -138,12 +154,25 @@ def read_trials(by_slug: dict[str,dict]) -> dict[str,dict]:
         cases = data["cases"]
         answers = {item["id"]: item["answer"] for item in cases}
         assert len(cases) == len(answers) and data["id"] == key
-        assert all(item["input"] in data[mode + "_text"] for item in cases for mode in METHODS)
+        methods = data.get("methods", METHODS)
+        assert len(methods) == 2
+        for mode in methods:
+            prompt = data[mode + "_text"]
+            if mode == "image":
+                source = config.STATIC_DIR / "lab" / data["image"]
+                assert source.name in prompt and hashlib.sha256(source.read_bytes()).hexdigest() == data["image_sha256"]
+                assert data["rules"] in prompt and data["rules"] in data["text_text"]
+            else:
+                assert all(item["input"] in prompt for item in cases)
+        if key == "invoice":
+            assert [r[0] for r in data["sheets"][1]["rows"]] == list(answers)
+            for sheet in data["sheets"]:
+                assert all(" ｜ ".join(row) in data["text_text"] for row in sheet["rows"])
         count = len(cases)
         summary = []
         assert len(data["runs"]) == 12
         for ai,name in MODELS.items():
-            for mode,method in METHODS.items():
+            for mode,method in methods.items():
                 trials = [run for run in data["runs"] if run["ai"] == ai and run["mode"] == mode]
                 assert sorted(row["n"] for row in trials) == [1,2,3]
                 for row in trials:
@@ -151,8 +180,28 @@ def read_trials(by_slug: dict[str,dict]) -> dict[str,dict]:
                 scores = [sum(row["out"][i] == correct for i,correct in answers.items())
                           for row in trials]
                 summary.append(dict(name=name, method=method, scores=scores))
-        result[key] = dict(data=data, article=by_slug[slug], count=count, summary=summary)
+        sample = next(row for row in data["runs"] if (
+            (row["ai"], row["mode"], row["n"]) ==
+            (("gemini", "image", 3) if key == "invoice" else ("claude", "short", 1))))
+        result[key] = dict(data=data, article=by_slug[slug], count=count, summary=summary,
+                           methods=methods, sample=sample["out"],
+                           sample_label=f'{MODELS[sample["ai"]]}・{methods[sample["mode"]]}・{sample["n"]}回目')
     return result
+
+
+def read_trace(invoice: dict) -> dict:
+    """判定だけを求めた本試験とは別の、転記と該当行も確認した追試。"""
+    folder = config.STATIC_DIR / "lab"
+    record = json.loads((folder / "invoice-trace-results.json").read_text(encoding="utf-8"))
+    assert record["image_sha256"] == invoice["image_sha256"]
+    assert record["prompt"] == (folder / "invoice-trace.txt").read_text(encoding="utf-8").strip()
+    expected = record["expected"]
+    assert expected["invoice"] == {r[0]: r[2] for s in invoice["sheets"] for r in s["rows"]}
+    assert expected["decision"] == {c["id"]:c["answer"] for c in invoice["cases"]}
+    runs = record["runs"]
+    assert sorted((r["ai"], r["n"]) for r in runs) == [(m,n) for m in MODELS for n in (1,2,3)]
+    sample, = [r for r in runs if r["ai"] == "gemini" and r["n"] == 2]
+    return dict(prompt=record["prompt"], expected=expected, example=sample["out"])
 
 
 def export_trials(trials: dict, folder: Path):
@@ -162,9 +211,10 @@ def export_trials(trials: dict, folder: Path):
         data = trial["data"]
         (folder / f"{key}-results.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        for mode in METHODS:
+        methods = trial["methods"]
+        for mode in methods:
             (folder / f"{key}-{mode}.txt").write_text(data[mode + "_text"] + "\n", encoding="utf-8")
-        labels = [f'{MODELS[r["ai"]]}／{METHODS[r["mode"]]}／{r["n"]}回目' for r in data["runs"]]
+        labels = [f'{MODELS[r["ai"]]}／{methods[r["mode"]]}／{r["n"]}回目' for r in data["runs"]]
         with (folder / f"{key}-answers.csv").open("w", encoding="utf-8-sig", newline="") as dst:
             writer = csv.writer(dst)
             writer.writerow(["番号", "架空の入力", "基準の答え", "判定理由", *labels])

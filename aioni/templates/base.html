@@ -89,7 +89,7 @@
   <noscript>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@900&display=swap">
-    <style>.options,.nav-toggle,.mb-search,.side-search,.test-input,.find-form,.search-examples,#ac-form,#roi-form,#inquiry-form {display:none!important}</style>
+    <style>[data-enhance],.options,.nav-toggle,.mb-search,.side-search,.test-input,.find-form,.search-examples,#ac-form,#roi-form,#inquiry-form {display:none!important}</style>
   </noscript>
   <link rel="icon" href="{{ asset }}static/img/favicon.svg?v={{ asset_ver }}" type="image/svg+xml">
   {% if active == 'home' %}<link rel="preload" as="image" href="{{ asset }}static/img/hero-bg.jpg" fetchpriority="high">{% endif %}
@@ -102,6 +102,7 @@
   {% if active == 'lab' %}
   <link rel="stylesheet" href="{{ asset }}static/css/lab.css?v={{ asset_ver }}">
   <script defer src="{{ asset }}static/js/lab.js?v={{ asset_ver }}"></script>
+  <script defer src="{{ asset }}static/js/trace.js?v={{ asset_ver }}"></script>
   {% endif %}
   {% if article is defined and article and article.slug == 'ai-inspection-recheck-time' %}
   <link rel="stylesheet" href="{{ asset }}static/css/recheck.css?v={{ asset_ver }}">
@@ -172,7 +173,7 @@
       {{ nav_link(c.id,rel ~ c.id ~ '/',c.name) }}
       {% endfor %}
       <span class="side-navhead">無料で試す</span>
-      {{ nav_link('lab',rel ~ 'lab/','実務テスト 40問','nav-lab') }}
+      {{ nav_link('lab',rel ~ 'lab/','実務テスト 56問','nav-lab') }}
       {{ nav_link('pilot',rel ~ 'pilot/','業務自動化の点検表') }}
       {{ nav_link('roi',rel ~ 'roi/','AI導入の費用対効果') }}
       {{ nav_link('check',rel ~ 'check/',t('nav.check')) }}
@@ -228,7 +229,7 @@
         <div class="footer-col">
           <h3 class="footer-head">記事</h3>
           <a href="{{ rel }}articles/">{{ t('nav.articles') }}</a>
-          <a href="{{ rel }}lab/">実務テスト40問</a>
+          <a href="{{ rel }}lab/">実務テスト56問</a>
           <a href="{{ rel }}pilot/">業務自動化の点検表</a>
           <a href="{{ rel }}roi/">費用対効果を計算</a>
           <a href="{{ rel }}search/">{{ t('nav.search') }}</a>
