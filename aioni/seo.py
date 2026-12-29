@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from . import config, field, pilot, results
+from . import config, field, link_check, pilot, results
 
 
 # =====================================================================
@@ -384,6 +384,22 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
         })
     elif page == "article" and article:
         graph.append(_article(base, article, page_url, lang))
+        if article["slug"] == "toe-own-visibility-10":
+            dataset_url = page_url + "#by-question"
+            graph[-1]["isBasedOn"] = {"@id": dataset_url}
+            graph.append({
+                "@type": "Dataset", "@id": dataset_url, "url": dataset_url,
+                "name": "AI検索で開けた自社サイトのリンク　4問と24回答の記録",
+                "description": (
+                    "社名のある質問1問と社名のない質問3問を、ClaudeとGeminiのウェブ検索で同日に3回ずつ調査。"
+                    "それぞれの質問、時刻、回答に出た当社URLと該当ページまで開けたかを収録。"
+                ),
+                "creator": {"@id": f"{base}/#organization"}, "inLanguage": "ja",
+                "datePublished": "2026-12-29", "temporalCoverage": "2026-12-29",
+                "isAccessibleForFree": True, "subjectOf": {"@id": page_url+"#article"},
+                "distribution": [{"@type":"DataDownload", "encodingFormat":"text/csv",
+                                  "contentUrl": f"{base}/static/{link_check.PUBLIC_CSV}"}],
+            })
     elif page == "news_detail" and news_item:
         graph.append(_news_detail(base, news_item, page_url,
                                   page_description, lang))
@@ -546,7 +562,7 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            f"- [請求書の追試]({base}/lab/#trace): 画像から書き写した番号、該当行、判定を分けて採点",
            f"- [業務自動化の点検表]({base}/pilot/): 自社の失敗12件から作った記録用紙。空欄のCSVと入力中の記録の保存に対応",
            f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
-           f"- [AI検索での見え方]({base}/check/): 会社名を基にした参考調査",
+           f"- [AI検索での見え方]({base}/check/): 会社名を基にした参考調査。社名の有無でリンク先を比べる[記録表]({base}/check/#link-check)",
            f"- [記事一覧]({base}/articles/): 仕事と記事の種類で絞り込み",
            f"- [運営者と編集方針]({base}/about/)", f"- [よくある質問]({base}/faq/)",
            f"- [訂正のご連絡・ご相談]({base}/contact/)", f"- [RSS]({base}/feed.xml)",
@@ -578,7 +594,8 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
         {"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool",
          "terms": "費用対効果 試算 ROI 人件費 計算機"},
         {"t": t("check.title",lang), "d": t("check.subtitle",lang), "u": "check/", "k": "tool",
-         "terms": "社名 AI検索 AEO 引用 診断"},
+         "terms": "社名 AI検索 AEO 引用 診断 リンク確認表 指名検索 事例 URL 記録 会社名 リンク切れ",
+         "body": "社名のある質問とない質問を比べる 自動転送 生成AIの回答 公式サイト チェック"},
         {"t": "運営者と記事の作り方", "d": config.SITE_DESCRIPTION["ja"], "u": "about/", "k": "guide",
          "terms": "運営会社 著者 編集方針 " + config.ARTICLE_AUTHOR},
         {"t": "よくある質問", "d": "記事の引用、料金、同名のサービス、旧サイトからの移転について", "u": "faq/", "k": "guide"},

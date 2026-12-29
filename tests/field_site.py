@@ -17,6 +17,23 @@ by_url = {"/" + el["u"]: el for el in idx}
 assert "/lab/" in pages and "/lab/" in by_url
 assert "/search/" not in pages
 assert "/pilot/" in pages and "/pilot/" in by_url
+check = (root / "check/index.html").read_text()
+src = (root / "articles/toe-own-visibility-10/index.html").read_text()
+data = json.loads(check.split('<script id="lc-package" type="application/json">')[1].split('</script>')[0])
+shell = "".join(data['shell'])
+assert 'googletagmanager' not in shell and 'connect-src \'none\'' in shell
+assert "fetch(" not in shell and 'data-lc-source' in shell
+assert 'id="link-check"' in check and '#link-check' in src
+assert [r['state'] for r in data['example']['questions'][1]['results']]==['broken','via']
+with (root / "static/ai-search-links-20261229.csv").open(encoding="utf-8-sig") as f:
+    observations = list(csv.reader(f))[1:]
+assert len(observations)==24 and all(len(r)==10 for r in observations)
+assert [sum(r[4]==str(n) and bool(r[-1]) for r in observations) for n in range(1,5)]==[0,5,3,6]
+assert [sum(r[7]=='案内経由' for r in observations), sum(r[7]=='404' for r in observations)]==[1,1]
+graph = json.loads(src.split('<script type="application/ld+json">')[1].split('</script>')[0])['@graph']
+links, = [n for n in graph if n['@type']=='Dataset']
+assert links['url'].endswith('/#by-question') and links['distribution'][0]['contentUrl'].endswith('/ai-search-links-20261229.csv')
+assert links['url'] == next(n for n in graph if n['@type']=='Article')['isBasedOn']['@id']
 pilot = (root/'pilot/index.html').read_text()
 with (root/'static/ai-oni-checklist.csv').open(encoding='utf-8-sig') as stream:
     checklist = list(csv.reader(stream))

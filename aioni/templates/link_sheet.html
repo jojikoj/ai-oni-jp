@@ -1,0 +1,109 @@
+<section class="lc" id="link-check" aria-labelledby="lc-heading">
+  <p class="lc-kicker">自分のAIで調べる　／　3つの質問</p>
+  <h2 id="lc-heading">社名を言わなくても、<wbr>自社のページに届く？</h2>
+  <p class="lc-intro">AIの回答から、根拠が書かれた自社ページまで開けたかを記録します。違うAIや別の日の結果を比べられます。</p>
+  {% if not offline %}
+  <div class="lc-evidence">
+    <strong>当社に届いたのは、社名ありで6回中6回。<wbr>事務の失敗例を聞くと6回中0回。</strong>
+    <p>2026年12月29日、各質問を2つのAIで3回ずつ調査。開けなかったURLを直し、再び試しました。</p>
+    <a href="{{ rel }}articles/toe-own-visibility-10/#by-question">調べ方と結果を読む →</a>
+    <a href="{{ rel }}static/{{ lc_csv }}" download>4問・24回答の記録（CSV）</a>
+  </div>
+  {% endif %}
+  <details class="lc-how">
+    <summary>調べ方と数え方</summary>
+    <ol>
+      <li>3種類の質問を自社の仕事に合わせて書きます。コピーした文には、ウェブで検索して根拠を示すよう次の依頼が付きます。<q id="lc-prompt">公開ウェブを実際に検索し、日本語で答えてください。根拠を確認できたページの題名とURLを最大5件添えてください。確認できないURLは推測せず、該当する資料がない場合や検索できない場合は、その旨を教えてください。</q></li>
+      <li>普段のAIでウェブ検索を有効にして、新しい会話で1問ずつ尋ねます。AとBには同じ文を使います。ログイン状態や過去の会話によって回答が変わることもあります。</li>
+      <li>回答と出典欄で、自社サイトのURLと分かるものだけを確認。開いた先に根拠となる文や目的の機能があれば「該当する本文が開いた」。自動転送を挟んだら「自動転送で本文が開いた」。自分で別のページを探し直した場合は「別の内容が開いた」を選びます。</li>
+      <li>自社リンクが複数あっても、1回答につき最大1件。該当する本文が直接開いたもの、次に自動転送で届いたものを優先します。他社による自社の紹介だけなら「名前だけ出た」。同名の別会社は数えません。</li>
+      <li>分母はウェブ検索できたと分かり、結果を選んだ回答数。未記入と検索の有無が不明な回は除きます。自動転送で届いた回は到達に含め、内訳も示します。少数の試行から引用率や改修の効果は分かりません。</li>
+    </ol>
+  </details>
+  <noscript><p>下の3問をメモに写して試せます。自動集計やファイルへの保存にはJavaScriptが必要です。</p></noscript>
+  <div class="lc-prep">
+    <div class="lc-line">
+      <h3>比べたい2つの条件</h3>
+      <button class="lc-small lc-js" id="lc-example" type="button">実例を入れてみる</button>
+    </div>
+    <p class="lc-hint">AI名と調べた日を記入。Aだけでも使えます。</p>
+    <div class="lc-sides">
+      {% for side,placeholder in [('A','例　○月○日　AI名'),('B','例　翌月の同じAI')] %}
+      <label class="lc-which"><b>{{ side }}</b><span class="lc-hidden">条件{{ side }}の日時とAI名</span><input type="text" autocomplete="off" maxlength="90" data-lc-round placeholder="{{ placeholder }}"></label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="lc-js lc-nav" role="group" aria-label="記録する質問を選ぶ">
+    {% for title,tip,placeholder,n in lc_topics %}
+    <button type="button" data-lc-tab aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-controls="lc-q{{ loop.index }}"><b>0{{ loop.index }}</b>{{ title }}<span>未記入</span></button>
+    {% endfor %}
+  </div>
+  <div class="lc-js lc-linkline"><p class="lc-hint" id="lc-demo" hidden>当社でGeminiを試した実例です。自分で試すときは表の下で入力を消してください。</p><a href="#lc-summary">集計・保存へ ↓</a></div>
+  {% for title,tip,placeholder,n in lc_topics %}
+  {% set num = loop.index %}
+  <section class="lc-entry" id="lc-q{{ num }}" data-lc-entry aria-labelledby="lc-t{{ num }}">
+    <h3 id="lc-t{{ num }}"><label for="lc-text{{ num }}">{{ num }}　{{ title }}</label></h3>
+    <p class="lc-hint" id="lc-tip{{ num }}">{{ tip }}</p>
+    <textarea id="lc-text{{ num }}" rows="3" data-lc-text aria-describedby="lc-tip{{ num }}" maxlength="700" autocomplete="off" placeholder="{{ placeholder }}"></textarea>
+    <div class="lc-line lc-js lc-copyline">
+      <button type="button" class="lc-pink" data-lc-copy>質問と依頼文をコピー</button>
+      <span class="lc-hint" data-lc-help>質問を入れると記録できます。</span>
+    </div>
+    <div class="lc-manual" hidden><label>全文を選択してコピー<textarea readonly rows="5" autocomplete="off"></textarea></label></div>
+    <div class="lc-sides">
+      {% for side in ['A', 'B'] %}
+      <div class="lc-result" data-lc-result>
+        <label><span><b>{{ side }}</b> 回答から開いた結果</span>
+          <select data-lc-state autocomplete="off" aria-label="{{ title }}　{{ side }}の結果">
+          {% for value,label in lc_states %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <details>
+          <summary>URL・根拠を残す<span class="lc-optional">任意</span></summary>
+          <label>AIが示したURL<input type="text" inputmode="url" autocomplete="off" autocapitalize="off" data-lc-source maxlength="900" spellcheck="false" placeholder="https://…"></label>
+          <label>移動先のURL<input type="text" inputmode="url" autocomplete="off" autocapitalize="off" data-lc-target maxlength="900" spellcheck="false" placeholder="転送された場合など"></label>
+          <label>根拠の一文や、確かめたこと<textarea rows="2" data-lc-note autocomplete="off" maxlength="500" placeholder="例　本文の表に計算根拠があった"></textarea></label>
+        </details>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="lc-line lc-next lc-js">
+      <p class="lc-hint" data-lc-advice></p>
+      <button type="button" data-lc-next>{{ ['次は困りごと','次は広い質問','集計を見る'][loop.index0] }} →</button>
+    </div>
+  </section>
+  {% endfor %}
+  <section class="lc-tally lc-js" id="lc-summary" tabindex="-1" aria-labelledby="lc-stats">
+    <h3 id="lc-stats">該当ページに届いた回答</h3>
+    <div class="lc-total" role="status">
+      <div><span>社名あり</span><strong id="lc-brand">未確認</strong><small id="lc-brand-via"></small></div>
+      <div><span>社名なしの2問</span><strong id="lc-plain">未確認</strong><small id="lc-plain-via"></small></div>
+      <p id="lc-other">未記入 6件</p>
+    </div>
+    <table><caption class="lc-hidden">各質問をAとBで調べた結果</caption>
+      <thead><tr><th scope="col">質問</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+      <tbody>
+      {% for title,tip,placeholder,n in lc_topics %}
+      <tr><th scope="row"><button type="button" data-lc-back>{{ title }}</button></th><td>未記入</td><td>未記入</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="lc-hint" id="lc-note"></p>
+  </section>
+  <div class="lc-storage lc-js">
+    <h3>記録を手元に残す</h3>
+    <p class="lc-hint">表の入力内容は診断用のAIや当社に送信しません。{% if offline %}保存版は通信せずに動きます。{% endif %}自動保存はありません。HTMLをブラウザで開くと、続きから記入できます。書き足したらもう一度保存してください。</p>
+    <div class="lc-buttons">
+      <button type="button" class="lc-pink" id="lc-save">続きを書ける表を保存（HTML）</button>
+      <button type="button" id="lc-csv">一覧を保存（CSV）</button>
+      <button type="button" id="lc-reset" class="lc-small">入力を消す</button>
+    </div>
+    <p class="lc-hint">質問はコピーして貼り付けた先のAIに送られます。個人情報、機密、ログイン用URLは書かないでください。保存ファイルには入力内容が含まれます。</p>
+    <div class="lc-ask" id="lc-ask" hidden>
+      <p>現在の表を空にします。保存したファイルは残ります。</p>
+      <button type="button" id="lc-cancel">取り消す</button>
+      <button type="button" id="lc-delete">表を空にする</button>
+    </div>
+  </div>
+  <p id="lc-feedback" role="status" aria-live="polite"></p>
+</section>

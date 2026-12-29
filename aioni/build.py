@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import business, config, field, indexnow, pilot, results, seo
+from . import business, config, field, indexnow, link_check, pilot, results, seo
 from .i18n import t as _t
 
 neon = None  # 新サイトは DB を使わない。記事の正本は content/articles/*.ja.md
@@ -1314,6 +1314,7 @@ class Builder:
             self.base_url, lang, "check",
             trail=[(home_label, self._url_for(lang, "")),
                    (_t("check.title", lang), self._url_for(lang, "check/"))])
+        ctx.update(link_check.context(self.env))
         self._write(lang, "check", self.env.get_template("check.html").render(**ctx))
 
         # --- 問い合わせ -----------------------------------------------------------
@@ -1367,6 +1368,7 @@ class Builder:
 
         articles_ja = self.articles_cache.get(config.DEFAULT_LANG) or load_articles(config.DEFAULT_LANG)
         pilot.export_sheet(dest / "ai-oni-checklist.csv")
+        link_check.dataset(dest)
         trials = field.read_trials({a["slug"]:a for a in articles_ja})
         field.export_trials(trials, dest / "lab")
         results.export(trials, dest / "lab", self.base_url)

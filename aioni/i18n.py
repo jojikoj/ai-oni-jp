@@ -71,8 +71,8 @@ STRINGS = {
     "check.title": {"ja": "AI検索に自社は出る？ 会社名で無料チェック",
                     "en": "How AI describes your company"},
     "check.subtitle": {
-        "ja": "会社名とサービス名から、生成AIの回答例と参照先を調べます。"
-              "同名の会社と混ざっていないか、公式サイトが参照されているかを無料で確認できます。",
+        "ja": "会社名から、生成AIの回答例と参照先を無料で調べます。"
+              "社名を含まない質問は、普段のAIとリンク確認表で試せます。",
         "en": "Measure how generative AI describes your company, and which sources it relies on."},
     "nav.check": {"ja": "AI検索チェック", "en": "AI visibility check"},
 
