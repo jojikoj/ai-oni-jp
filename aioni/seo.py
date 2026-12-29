@@ -562,6 +562,8 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            f"- [請求書の追試]({base}/lab/#trace): 画像から書き写した番号、該当行、判定を分けて採点",
            f"- [業務自動化の点検表]({base}/pilot/): 自社の失敗12件から作った記録用紙。空欄のCSVと入力中の記録の保存に対応",
            f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
+           f"- [広告費と申し込みの比較]({base}/articles/ad-results-per-cost-not-timing/#ad-compare): 1万円あたりの申込数と申込1件あたりの広告費を比較",
+           f"- [HANDOFF.mdの書き方とひな形]({base}/articles/toe-handoff-board/#handoff-test): 記入例とダウンロード",
            f"- [AI検索での見え方]({base}/check/): 会社名を基にした参考調査。社名の有無でリンク先を比べる[記録表]({base}/check/#link-check)",
            f"- [記事一覧]({base}/articles/): 仕事と記事の種類で絞り込み",
            f"- [運営者と編集方針]({base}/about/)", f"- [よくある質問]({base}/faq/)",
@@ -577,15 +579,15 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
 
 
 def build_search_index(lang: str, news: list[dict], papers: list[dict],
-                       articles: list[dict]) -> str:
+                       articles: list[dict], faqs: list[dict]) -> str:
     """検索するページでだけ読み込む。本文、仕事の別名、確認問題まで含める。"""
     from .i18n import t
     trials = field.read_trials({a["slug"]:a for a in articles})
     questions = {c["id"]: f'{results.LABELS[key]}　{c["input"]}' for key,tv in trials.items()
                  for c in tv["data"]["cases"]}
     idx = [
-        {"t": field.LAB_TITLE, "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
-         "terms": "比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録"},
+        {"t": "自社のAIを試して採点する実務テスト56問", "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
+         "terms": field.LAB_TITLE+" 比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録"},
         {"t": results.TITLE, "d": results.DESCRIPTION, "u":"lab/results/", "k":"tool", "label":"回答比較", "cases":questions, "terms":" ".join(questions),
          "body":"単価 入力ルール 価格改定 端数 P03 4,648円 P10 8,798円 D12 請求番号 LO-74 L0-74 38,500円 応答 CSV ZIP 追試"},
         {"t": pilot.TITLE, "d": pilot.DESCRIPTION, "u": "pilot/", "k": "tool",
@@ -593,17 +595,26 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
          "body": " ".join(" ".join(item[1:]) for item in pilot.ITEMS)},
         {"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool",
          "terms": "費用対効果 試算 ROI 人件費 計算機"},
-        {"t": t("check.title",lang), "d": t("check.subtitle",lang), "u": "check/", "k": "tool",
-         "terms": "社名 AI検索 AEO 引用 診断 リンク確認表 指名検索 事例 URL 記録 会社名 リンク切れ",
-         "body": "社名のある質問とない質問を比べる 自動転送 生成AIの回答 公式サイト チェック"},
+        {"t": "AI検索チェック｜会社名から回答と参照先を調べる", "d": t("check.subtitle",lang), "u": "check/", "k": "tool",
+         "terms": t("check.title",lang)+" 社名 AI検索 AEO 引用 診断 指名検索 会社名 公式サイト チェック 点数"},
+        {"t": "AI検索での自社の見え方を比べるリンク確認表", "u": "check/#link-check", "k": "tool",
+         "d": "社名を入れずに調べる場合と、社名を入れる場合で、AIの回答リンクから自社の該当ページを開けたかを記録するツールです。",
+         "terms": "社名なし AEO 引用 会社名 リンク切れ 自動転送 事例 URL 指名検索 記録 リンク先"},
         {"t": "運営者と記事の作り方", "d": config.SITE_DESCRIPTION["ja"], "u": "about/", "k": "guide",
          "terms": "運営会社 著者 編集方針 " + config.ARTICLE_AUTHOR},
         {"t": "よくある質問", "d": "記事の引用、料金、同名のサービス、旧サイトからの移転について", "u": "faq/", "k": "guide"},
         {"t": "お問い合わせ", "d": "記事の訂正やAI活用のご相談", "u": "contact/", "k": "guide"},
     ]
+    for row in faqs:
+        idx.append({"t": row["q"], "d": row["a"], "u": "faq/#" + row["id"],
+                    "k": "faq", "label": "よくある質問"})
     for a in articles:
         q = a.get("practice") or {}
         content = " ".join([a["plain"], q.get("question",""), *q.get("choices",[]), q.get("reason","")])
+        # 見出しや表の区切り記号を読み上げたり、検索結果の抜粋に表示したりしない。
+        content = re.sub(r"(?m)^#{2,6} +", "", content)
+        content = re.sub(r"(?m)^\|(?:\s*:?-+:?\s*\|)+$", "", content)
+        content = re.sub(r"(?m)^\| (.*?) \|$", lambda m: m.group(1).replace(" | ", "、")+"。", content)
         idx.append({"t": a["title"], "d": a.get("excerpt", ""), "label": a["evidence"],
                     "u": f"articles/{a['slug']}/", "k": "article", "date": a["date"],
                     "terms": " ".join([a["seo_title"], a["keywords"], a["tag"], a["author"]]),

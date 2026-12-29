@@ -444,6 +444,13 @@ a:hover>.thumb img {transform:scale(1.028)}
 .faq-jump {display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:0 0 26px}
 .faq-jump a {font-size:.9rem;font-weight:650;color:var(--key);text-decoration:underline;text-underline-offset:4px}
 .faq-item summary:focus-visible {outline-offset:-4px}
+.faq-item {scroll-margin-top:22px}
+.faq-item:target {border-color:var(--key)}
+.faq-a .arrow-link {display:inline-block;margin-top:10px;padding-block:8px}
+.find-hit p,.finder .search-status {overflow-wrap:anywhere}
+.find-hit .hit-terms {margin-top:8px;color:var(--muted);font-size:.82rem}
+.find-hit mark {color:inherit;background:#ffedbe;border-radius:2px}
+.find-hit:hover h2,.find-hit:focus-visible h2 {color:var(--key);text-decoration:underline;text-underline-offset:4px}
 body:is([data-view="about"],[data-view="contact"],[data-view="check"],[data-view="faq"]) main>.section {max-width:1020px;margin-inline:auto;width:100%}
 body[data-view="check"] main>.section+.section {padding-top:0}
 body:is([data-view="about"],[data-view="contact"],[data-view="check"],[data-view="faq"],[data-view="roi"]) .page-head {max-width:1020px;margin:0 auto;width:100%}

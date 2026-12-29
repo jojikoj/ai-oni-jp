@@ -26,3 +26,28 @@ test('問題番号だけの検索では対応する実測記録を優先し、�
   assert.equal(search([page],'__proto__').length,0);
   assert.equal(page.u,'lab/results/');
 });
+
+test('質問を言葉に分けて関連候補を示すのは元の一文で一致しないときだけ',()=>{
+  const tool={t:'自社の見え方をAI検索で比べる',d:'自社のURLにたどり着けるかを確認するツール',u:'check/#link-check'};
+  const query='AI検索での自社の見え方を測れるツールは？';
+  const suggestions=search([tool],query);
+  assert.equal(suggestions.length,1);
+  assert.equal(suggestions[0].item.u,'check/#link-check');
+  assert.ok(suggestions[0].suggest);
+  assert.ok(suggestions[0].words.includes('検索'));
+  const unrelated={t:'自社の失敗',d:'仕事の記録',body:'開発ツールの更新。'+'別の記録。'.repeat(60)+'AI検索での見え方'};
+  assert.equal(search([unrelated],query).length,0);
+  const exact={t:query,d:'記録表',u:'faq/#faq-visibility'};
+  const direct=search([tool,exact],query);
+  assert.equal(direct.length,1);
+  assert.equal(direct[0].suggest,false);
+  assert.equal(direct[0].item.u,exact.u);
+});
+
+test('空白区切りの条件や品番、対象の用語を落として候補にしない',()=>{
+  const topic={t:'請求書の重複を確認する',d:'AIで請求書の確認と報告書作りを試す'};
+  assert.equal(search([topic],'AIで勤怠の請求書を作りたい').length,0);
+  assert.equal(search([topic],'AIで請求書の重複を確認するには X77').length,0);
+  assert.equal(search([topic],'AIで請求書のX77の重複を確認したい').length,0);
+  assert.equal(search([topic],'AIで請求書の重複を確認するには').length,1);
+});

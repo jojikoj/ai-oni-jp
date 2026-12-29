@@ -4,6 +4,16 @@
   const one = (selector,root=document) => root.querySelector(selector);
   const all = (selector,root=document) => Array.from(root.querySelectorAll(selector));
   const toggle = one('.nav-toggle'), drawer = one('#sidebar'), shade = one('.nav-shade');
+  if (one('.faq-item')) {
+    // リンク先の回答を開く。質問の並び替えでリンクが切れないように固定IDで参照する。
+    const openAnswer = () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target?.matches('details.faq-item')) target.open=true;
+    };
+    openAnswer();
+    window.addEventListener('hashchange',openAnswer);
+    window.addEventListener('pageshow',openAnswer);
+  }
   // 失敗例の全行はHTMLで読める。作業別に絞るときも点検表の番号を使う。
   const caseTable = one('[data-story="ai-failure-cases-own"] table');
   if (caseTable) {

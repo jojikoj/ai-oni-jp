@@ -57,6 +57,11 @@
             {{ intro|safe }}
             {% include 'recheck.html' %}
             {{ rest|safe }}
+          {% elif article.slug == 'ad-results-per-cost-not-timing' %}
+            {% set intro, marker, rest = article.html.partition('<p>[ADCOMPARE]</p>') %}
+            {{ intro|safe }}
+            {% include 'ad_compare.html' %}
+            {{ rest|safe }}
           {% else %}
             {{ article.html|safe }}
           {% endif %}
