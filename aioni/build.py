@@ -1302,6 +1302,7 @@ class Builder:
             for slug, marker, title, anchor in [
                 ("ai-inspection-recheck-time", "CALCULATOR", "再確認にかかる時間の計算機", "recheck-calc"),
                 ("ad-results-per-cost-not-timing", "ADCOMPARE", "広告費1万円あたりの申込数と1件の広告費の計算機", "ad-compare"),
+                ("ad-results-per-cost-not-timing", "MARKETING", "マーケティングでAIの費用対効果を試算する計算機", "marketing-roi"),
             ]:
                 if a["slug"] == slug:
                     if a["html"].count(f"<p>[{marker}]</p>") != 1:
@@ -1394,7 +1395,7 @@ class Builder:
                        for a in articles_ja if a.get("date")}
         newest_date = max(art_lastmod.values(), default=self.now.date().isoformat())
         # 固定ページは内容を更新した日を使う。日次の新しい記事には連動させない。
-        art_lastmod.update({"roi/": "2026-12-29", "contact/": "2026-12-29",
+        art_lastmod.update({"roi/": "2026-12-30", "contact/": "2026-12-29",
                             "lab/": "2026-12-29", "lab/results/": "2026-12-29", "pilot/": "2026-12-29", "about/": "2026-12-29",
                             "faq/": "2026-12-29", "check/": "2026-12-29"})
         for l, paths in sitemap_paths.items():

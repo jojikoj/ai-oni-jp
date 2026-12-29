@@ -21,7 +21,14 @@ handoff = (root / "articles/toe-handoff-board/index.html").read_text()
 assert ad.count('id="ad-compare"') == 1 and 'href="#ad-compare"' in ad
 assert all(f'id="cost-{s}"' in ad for s in ("a-count", "a-spend", "b-count", "b-spend", "net", "raw"))
 assert all(f'ad-compare.{ext}?v=' in ad and f'ad-compare.{ext}?v=' not in handoff for ext in ("css", "js"))
-assert "ADCOMPARE" not in ad and "ADCOMPARE" not in json.dumps(idx)
+for name in ("ADCOMPARE", "MARKETING"):
+    assert f'[{name}]' not in ad and f'[{name}]' not in json.dumps(idx) and f'[{name}]' not in (root / 'llms-full.txt').read_text()
+assert 'id="marketing-roi"' in ad and 'href="#campaign"' in ad and ad.count('id="campaign"') == 1
+assert '9,000円' in ad and '6,000円' in ad and '360分' in ad
+assert 'marketing-roi' in (root / "roi/index.html").read_text()
+assert all(f'marketing.{ext}?v=' in ad and f'marketing.{ext}?v=' not in handoff for ext in ("css", "js"))
+assert 'id="handoff-invoice"' in handoff and 'LO-74' in handoff and 'L0-74' in handoff
+assert 'id="trace"' in (root / 'lab/index.html').read_text()
 assert 'download="HANDOFF-template.md"' in handoff and 'href="/static/HANDOFF-template.md"' in handoff
 assert "#handoff-test" in (root / "static/HANDOFF-template.md").read_text()
 assert "ひな形" in str(by_url["/articles/toe-handoff-board/"])

@@ -158,9 +158,20 @@
     const byTopic=bySubject(pool,sentence,tokens);
     if (!choices.length) choices=byTopic;
     else if (byTopic.length) {
-      // 単語の一致が複数ある場合に、仕事と困りごとの両方を扱うものを先にする。
+      // 本文に同じ単語のある記事が増えても、目的に合う言い換え候補を落とさない。
+      // 題名だけで主な語に答えられるページを残し、単語の一部が本文にあるだけのものは後にする。
       const topics=new Set(byTopic.map(row=>row.item));
-      choices.sort((a,b)=>Number(topics.has(b.item))-Number(topics.has(a.item)));
+      const found=new Set(choices.map(row=>row.item));
+      const directTopic=row=>{
+        if (topics.has(row.item)) return true;
+        const main=row.words.filter(t=>!context.has(t));
+        return main.length>=2 && main.every(t=>index(row.item)[0].includes(t));
+      };
+      choices=[
+        ...choices.filter(directTopic),
+        ...byTopic.filter(row=>!found.has(row.item)),
+        ...choices.filter(row=>!directTopic(row))
+      ];
     }
     if (!choices.length) choices=related(pool,sentence,tokens,labels);
     if (!choices.length) return direct;

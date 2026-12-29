@@ -107,6 +107,14 @@
     if (!key) fieldsUI[0].focus();
   }
   fieldsUI.forEach(el=>{
+    // 数字キーボードでも桁を増減できるよう、入力中だけ既存の桁区切りを外す。
+    el.addEventListener('focus',()=>{
+      const n=parse(el.value);
+      if (Number.isFinite(n) && el.value.includes(',')){
+        el.value=String(n);
+        el.select();
+      }
+    });
     el.addEventListener('input',()=>{hasInput=true;update('');});
     // 選択して貼り替えるときにキャレットを動かさないよう、整形は欄を離れた後に限る。
     el.addEventListener('blur',()=>{const n=parse(el.value);if (Number.isFinite(n)) el.value=fmt.format(n);});

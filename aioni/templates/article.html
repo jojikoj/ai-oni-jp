@@ -61,7 +61,10 @@
             {% set intro, marker, rest = article.html.partition('<p>[ADCOMPARE]</p>') %}
             {{ intro|safe }}
             {% include 'ad_compare.html' %}
-            {{ rest|safe }}
+            {% set middle, marker, end = rest.partition('<p>[MARKETING]</p>') %}
+            {{ middle|safe }}
+            {% include 'marketing.html' %}
+            {{ end|safe }}
           {% else %}
             {{ article.html|safe }}
           {% endif %}
