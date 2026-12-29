@@ -19,6 +19,7 @@
     <a href="#{{ k }}"><span>{{ trial.article.short }}</span><small>{{ trial.count }}問 <span aria-hidden="true">↓</span></small></a>
     {% endfor %}
   </nav>
+  <a class="arrow-link" href="{{ rel }}lab/results/">答えが分かれた3問から、AIの回答を見比べる →</a>
   <p class="lab-note">登録不要。採点はこのブラウザ内で行い、貼り付けた回答を送信・保存しません。実際の顧客情報は使わず、下の架空データだけでお試しください。<a href="#method">検証条件を読む</a></p>
   <noscript><p>指示文と答えはこのまま読めます。コピーと自動採点にはJavaScriptが必要です。</p></noscript>
 
@@ -133,6 +134,7 @@
         <p>2店舗での試験だけ承認なら、全店採用は保留。メモごとの分類は全問一致しました。録音や長い議事録から議題を選ぶ工程は試していません。</p>
         {% endif %}
         <a href="{{ rel }}articles/{{ trial.article.slug }}/">{{ trial.article.title }} →</a>
+        <a class="by-question" href="{{ rel }}lab/results/#{{ case_links[key] }}">問題ごとに12回の回答を見比べる →</a>
         <div class="downloads">
           <a download href="{{ asset }}static/lab/{{ key }}-answers.csv">全回答の比較表（CSV）</a>
           <a download href="{{ asset }}static/lab/{{ key }}-results.json">検証データ（JSON）</a>

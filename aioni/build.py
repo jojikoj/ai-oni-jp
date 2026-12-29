@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import business, config, field, indexnow, pilot, seo
+from . import business, config, field, indexnow, pilot, results, seo
 from .i18n import t as _t
 
 neon = None  # 新サイトは DB を使わない。記事の正本は content/articles/*.ja.md
@@ -1157,6 +1157,7 @@ class Builder:
         self.env.globals["article_categories"] = self.active_categories
 
         # --- トップ ---------------------------------------------------------
+        self.env.globals["case_links"] = results.PROMINENT
         ctx = self._ctx(lang, depth=0, active="home", path="", title_suffix="",
                         page_description=config.HOME_META_DESCRIPTION.get(
                             lang, config.SITE_DESCRIPTION[lang]))
@@ -1206,6 +1207,13 @@ class Builder:
         ctx["jsonld"] = seo.build_jsonld(self.base_url, lang, "lab", trials=trials,
             trail=[(home_label, self._url_for(lang, "")), ("実務テスト", self._url_for(lang, "lab/"))])
         self._write(lang, "lab", self.env.get_template("lab.html").render(**ctx))
+
+        ctx = self._ctx(lang, depth=2, active="results", path="lab/results/", page_description=results.DESCRIPTION)
+        ctx.update(board=results.compare(trials), trials=trials, title=results.TITLE)
+        ctx["jsonld"] = seo.build_jsonld(self.base_url, lang, "results", trials=trials,
+            trail=[(home_label, self._url_for(lang, "")), ("実務テスト", self._url_for(lang, "lab/")),
+                   ("56問の回答比較", self._url_for(lang, "lab/results/"))])
+        self._write(lang, "lab/results", self.env.get_template("results.html").render(**ctx))
 
         ctx = self._ctx(lang, depth=1, active="pilot", path="pilot/", page_description=pilot.DESCRIPTION)
         ctx.update(groups=pilot.GROUPS, title=pilot.TITLE)
@@ -1359,7 +1367,9 @@ class Builder:
 
         articles_ja = self.articles_cache.get(config.DEFAULT_LANG) or load_articles(config.DEFAULT_LANG)
         pilot.export_sheet(dest / "ai-oni-checklist.csv")
-        field.export_trials(field.read_trials({a["slug"]:a for a in articles_ja}), dest / "lab")
+        trials = field.read_trials({a["slug"]:a for a in articles_ja})
+        field.export_trials(trials, dest / "lab")
+        results.export(trials, dest / "lab", self.base_url)
         (dest / "search-ja.json").write_text(self.search_json, encoding="utf-8")
         sitemap_paths = {l: [p for p in paths if p not in self.noindex_paths.get(l, set())]
                          for l, paths in self.paths_by_lang.items()}
@@ -1370,7 +1380,7 @@ class Builder:
         newest_date = max(art_lastmod.values(), default=self.now.date().isoformat())
         # 固定ページは内容を更新した日を使う。日次の新しい記事には連動させない。
         art_lastmod.update({"roi/": "2026-12-29", "contact/": "2026-12-29",
-                            "lab/": "2026-12-29", "pilot/": "2026-12-29", "about/": "2026-12-29",
+                            "lab/": "2026-12-29", "lab/results/": "2026-12-29", "pilot/": "2026-12-29", "about/": "2026-12-29",
                             "faq/": "2026-12-29", "check/": "2026-12-29"})
         for l, paths in sitemap_paths.items():
             for p in paths:

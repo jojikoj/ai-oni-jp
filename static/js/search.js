@@ -7,6 +7,11 @@
     if (!words.length) return [];
     const hits = [];
     for (const item of rows) {
+      const code = words.length===1 ? words[0].toUpperCase() : '';
+      if (item.cases && Object.hasOwn(item.cases,code)) {
+        hits.push({item:{...item,u:item.u+'#'+code,t:code+'の回答を比べる'},preview:item.cases[code],score:30});
+        continue;
+      }
       const fields = [item.t,item.d,(item.terms || '') + ' ' + (item.label || ''),item.body].map(normal);
       const places = words.map(term => fields.findIndex(f => f.includes(term)));
       if (places.includes(-1)) continue;

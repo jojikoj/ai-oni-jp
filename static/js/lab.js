@@ -56,6 +56,13 @@
         line.append(el('dt', row.id + '　' + row.input),
           el('dd', '入力　' + value + '　／　基準　' + row.answer, 'score-pair'),
           el('dd', row.why));
+        const follow = el('dd','');
+        const compare = el('a',row.id+'の回答例を12件見る（別タブ）');
+        compare.href = 'results/#'+encodeURIComponent(row.id);
+        compare.target = '_blank';
+        compare.rel = 'noopener';
+        follow.append(compare);
+        line.append(follow);
         list.append(line);
       }
       target.append(list);

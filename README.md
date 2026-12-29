@@ -16,6 +16,10 @@
 - 業務自動化の点検表は `content/pilot.json` から画面と空欄CSVを生成する。先頭の番号は失敗事例の記事の番号。
 - 比較結果に含めないものは個人情報、利用者の実データ、CLIの履歴や内部ID、環境変数。検証用の架空データに限る。
 
+## 56問の回答比較
+
+`/lab/results/` は `aioni/results.py` で4つの測定記録をまとめ、問題ごとの回答をHTML、縦持ちのCSV、再検証用のZIPに出力する。`#D12` のように問題番号で共有できる。判定が分かれた3問と件数を公開原稿と照合し、結果の変更を検出した場合は生成を止める。追試を本試験の集計に混ぜない。実務テストのフォームに読者が貼った内容は共有用URLに含めない。
+
 ## 一覧の画像
 
 本文・共有用の原図は `static/img/`。一覧用に軽量版も作るときは、リポジトリ直下で `sh tools/thumbs.sh static/img/記事画像名.jpg` を実行し、`static/thumbs/` の出力を加える。WebPのエンコーダー `cwebp` と `shasum` を使うのは、この任意の作業のみ。原図のハッシュが一致する軽量版がなければ自動で原図に戻る。照合テストの入力画像 `static/lab/ledger.png` は変換しない。
@@ -27,6 +31,7 @@ python -m pip install -r requirements.txt
 python -m aioni.build
 python tests/site.py
 python tests/field_site.py
+python tests/results.py
 python tests/indexnow_test.py
 node --test tests/*.cjs
 ```

@@ -95,6 +95,10 @@
   {% if active == 'home' %}<link rel="preload" as="image" href="{{ asset }}static/img/hero-bg.jpg" fetchpriority="high">{% endif %}
   <link rel="stylesheet" href="{{ asset }}static/css/style.css?v={{ asset_ver }}">
   <link rel="stylesheet" href="{{ asset }}static/css/field.css?v={{ asset_ver }}">
+  {% if active == 'results' %}
+  <link rel="stylesheet" href="{{ asset }}static/css/results.css?v={{ asset_ver }}">
+  <script defer src="{{ asset }}static/js/results.js?v={{ asset_ver }}"></script>
+  {% endif %}
   {% if active == 'pilot' %}
   <link rel="stylesheet" href="{{ asset }}static/css/pilot.css?v={{ asset_ver }}">
   <script defer src="{{ asset }}static/js/pilot.js?v={{ asset_ver }}"></script>
@@ -174,6 +178,7 @@
       {% endfor %}
       <span class="side-navhead">無料で試す</span>
       {{ nav_link('lab',rel ~ 'lab/','実務テスト 56問','nav-lab') }}
+      {{ nav_link('results',rel ~ 'lab/results/','56問の回答比較') }}
       {{ nav_link('pilot',rel ~ 'pilot/','業務自動化の点検表') }}
       {{ nav_link('roi',rel ~ 'roi/','AI導入の費用対効果') }}
       {{ nav_link('check',rel ~ 'check/',t('nav.check')) }}
@@ -230,6 +235,7 @@
           <h3 class="footer-head">記事</h3>
           <a href="{{ rel }}articles/">{{ t('nav.articles') }}</a>
           <a href="{{ rel }}lab/">実務テスト56問</a>
+          <a href="{{ rel }}lab/results/">56問の回答比較</a>
           <a href="{{ rel }}pilot/">業務自動化の点検表</a>
           <a href="{{ rel }}roi/">費用対効果を計算</a>
           <a href="{{ rel }}search/">{{ t('nav.search') }}</a>

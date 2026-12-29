@@ -234,6 +234,7 @@ a:hover>.thumb img {transform:scale(1.028)}
 .mini-quiz .options button {justify-content:flex-start;padding:12px 16px}
 .after-article {background:var(--light);border-color:var(--ink)}
 .after-article p {margin:12px 0 18px;color:var(--muted)}
+.after-article .arrow-link {display:flex;width:fit-content;margin-top:10px}
 .read-note {margin-top:34px;border-block:1px solid var(--line-strong);padding:22px 0 18px;font-size:.9rem;color:var(--muted)}
 .read-note strong {color:var(--ink);font-size:.99rem}
 .read-note p {margin:6px 0 12px}

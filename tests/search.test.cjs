@@ -17,3 +17,12 @@ test('表題を優先し、未入力、本文がない場合にもエラーに�
   assert.equal(search(rows,'').length,0);
   assert.equal(search(rows,'[.*').length,0);
 });
+
+test('問題番号だけの検索では対応する実測記録を優先し、入力文字列をURLに入れない',()=>{
+  const page={t:'全問',d:'事務の比較',u:'lab/results/',cases:{D12:'請求書',P10:'分納'},terms:'D12 P10'};
+  assert.equal(search([page],'ｄ１２')[0].item.u,'lab/results/#D12');
+  assert.equal(search([page],'D12 分納').length,0);
+  assert.equal(search([page],'P10')[0].preview,'分納');
+  assert.equal(search([page],'__proto__').length,0);
+  assert.equal(page.u,'lab/results/');
+});
