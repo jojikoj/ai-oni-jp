@@ -38,7 +38,7 @@
 
     <div class="reading-columns">
       <nav class="reading-toc" aria-label="記事の目次">
-        <details open>
+        <details>
           <summary>この記事の目次</summary>
           <ol>
           {% for id,label in article.toc %}
@@ -51,7 +51,7 @@
       </nav>
 
       <div class="read-main">
-        <div class="article-body prose editorial">
+        <div class="article-body prose editorial" data-story="{{ article.slug }}">
           {% if article.slug == 'ai-inspection-recheck-time' %}
             {% set intro, marker, rest = article.html.partition('<p>[CALCULATOR]</p>') %}
             {{ intro|safe }}
@@ -78,7 +78,10 @@
         <aside class="read-note" aria-label="この記事について">
           <strong>{{ article.author }}（株式会社TOE）</strong>
           {% if article.trial %}<p>編集部が架空のデータを使い、2つのAIから得た実際の回答を比較しました。下書きと照合にもAIを使っています。</p>
+          {% elif article.editorial and article.evidence == '失敗事例' %}<p>当サイトで起きた不具合と修正の記録です。編集部が公開画面と検証用の環境で確認し、下書きと照合にAIを使いました。</p>
           {% elif article.editorial %}<p>{% if article.evidence == '試算例' %}編集部がAIを活用して作成した試算です。{% else %}公式発表を題材に、編集部がAIを活用して作成した練習問題です。{% endif %}例題のデータは架空です。</p>
+          {% elif article.slug == 'toe-own-visibility-10' %}<p>株式会社TOE代表がペンネームで執筆。旧サイトでの診断とGoogle検索の記録に、2026年12月29日、AIの鬼編集部が現サイトを対象にウェブ検索した結果を追記しました。</p>
+          {% elif article.evidence == '自社調査' %}<p>株式会社TOEの代表がペンネームで執筆。当社が運営するサイトの測定記録です。対象期間と、測定当時のサイトを本文に記載しています。</p>
           {% elif article.evidence == '模擬実験' %}<p>株式会社TOEの代表がペンネームで執筆。架空の依頼文を使い、処理した結果を記録しました。</p>
           {% else %}<p>株式会社TOEの代表のペンネームです。自社の作業記録をもとに、関係者の特定を避けるため一部の細部を変えています。</p>{% endif %}
           <div><a href="{{ rel }}about/#howmade">記事の作り方</a>

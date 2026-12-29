@@ -20,7 +20,7 @@
   <a class="arrow-link checklist-jump" href="{{ rel }}pilot/">12件の失敗から作った点検表を使う →</a>
   {% endif %}
   <section data-catalog>
-    <div class="catalog-controls" hidden>
+    <div class="catalog-controls" data-enhance>
       <div class="topic-filters" role="group" aria-label="仕事で絞り込み">
         <button type="button" data-filter="" aria-pressed="true">すべて <span>{{ articles|length }}</span></button>
         {% for t in topics %}

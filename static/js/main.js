@@ -4,6 +4,42 @@
   const one = (selector,root=document) => root.querySelector(selector);
   const all = (selector,root=document) => Array.from(root.querySelectorAll(selector));
   const toggle = one('.nav-toggle'), drawer = one('#sidebar'), shade = one('.nav-shade');
+  // 失敗例の全行はHTMLで読める。作業別に絞るときも点検表の番号を使う。
+  const caseTable = one('[data-story="ai-failure-cases-own"] table');
+  if (caseTable) {
+    const rows = all('tbody tr',caseTable).map(tr => ({
+      tr, id:Number(one('a[href*="#item-"]',tr)?.hash.slice(6))
+    }));
+    const filters = [
+      ['全件',rows.map(row=>row.id)],['仕事と品質',[1,2,3,7]],
+      ['稼働と利用',[4,5,8,9,10]],['検索',[6,11,12]]
+    ];
+    const choices = document.createElement('div');
+    choices.className = 'topic-filters case-filters';
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','つまずいた仕事で絞り込む');
+    const status = document.createElement('span');
+    status.setAttribute('role','status');
+    status.className='case-status';
+    const ids = rows.map(r=>r.id);
+    // 表の内容が変わった場合も分類から取りこぼさない。
+    if (ids.length===12 && new Set(ids).size===12 && filters.slice(1).every(([,ns])=>ns.every(n=>ids.includes(n)))) {
+      filters.forEach(([title,numbers],idx) => {
+        const btn = document.createElement('button');
+        btn.type='button';
+        btn.textContent=title+' '+numbers.length;
+        btn.setAttribute('aria-pressed',String(idx===0));
+        btn.addEventListener('click',()=>{
+          all('button',choices).forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+          rows.forEach(({tr,id})=>tr.hidden=!numbers.includes(id));
+          status.textContent=title+'　'+numbers.length+'件を表示中';
+        });
+        choices.append(btn);
+      });
+      choices.append(status);
+      caseTable.before(choices);
+    }
+  }
   const compact = matchMedia('(max-width: 1000px)');
   const main = one('.main-col');
   if (toggle && drawer && shade) {
@@ -46,7 +82,7 @@
     const clear = one('[data-clear]',catalog);
     const controls = one('.catalog-controls',catalog);
     let topic = '';
-    controls.hidden = false;
+    controls.removeAttribute('data-enhance');
     function update(save=true) {
       const kind = classification.value;
       const order = sort.value;
@@ -55,11 +91,12 @@
         (order === 'short' && (Number(a.dataset.min)-Number(b.dataset.min))) ||
           (Number(a.dataset.order)-Number(b.dataset.order)));
       let visible = 0;
+      const reorder = ordered.some((entry,i) => entry !== grid.children[i]);
       for (const card of ordered) {
         card.hidden = Boolean((topic && !card.dataset.topics.split(' ').includes(topic)) ||
           (kind && card.dataset.kind !== kind));
         if (!card.hidden) visible++;
-        grid.append(card);
+        if (reorder) grid.append(card);
       }
       one('#showing',catalog).textContent = visible + '件の記事';
       one('.empty-view',catalog).hidden = visible > 0;
@@ -107,7 +144,9 @@
 
   const toc = one('.reading-toc details');
   if (toc) {
-    if (matchMedia('(max-width: 820px)').matches) toc.open = false;
+    const narrow = matchMedia('(max-width: 820px)');
+    toc.open = !narrow.matches;
+    narrow.addEventListener?.('change',ev => { toc.open = !ev.matches; });
     const links = all('a[href^="#"]',toc);
     const anchors = links.map(a => document.getElementById(a.hash.slice(1))).filter(Boolean);
     if (typeof IntersectionObserver === 'function') {

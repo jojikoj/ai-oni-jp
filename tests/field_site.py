@@ -37,7 +37,9 @@ assert "Ti-6Al-4V" in by_url['/articles/jissen-mitsumori-agent/']['body']
 assert "HANDOFF.md" in by_url['/articles/toe-handoff-board/']['body']
 lab_graph = json.loads(lab.split('<script type="application/ld+json">')[1].split('</script>')[0])['@graph']
 datasets = [item for item in lab_graph if item['@type'] == "Dataset"]
-assert len(datasets)==3
+assert len(datasets)==4
+assert '実務テスト56問' in lab and '672件の判定' in lab
+assert '練習問題です' not in (root/'articles/ai-check-after-domain-move/index.html').read_text().split('class="read-note"')[1].split('</aside>')[0]
 for item in datasets:
     assert 50 <= len(item["description"]) <= 5000 and item["datePublished"]
     assert 'id="' + urlsplit(item["url"]).fragment + '"' in lab
@@ -47,6 +49,13 @@ for item in datasets:
 assert "| 確認したこと | 受付の応答 | さらに確認したこと |" in full
 assert "### 診断の受付に、移転前の設定が残っていた" in full
 assert "data-filter" in catalog
+# 一覧はWebPがない記事でも原図を読める。読み込まれる各WebPの存在と形式を検証。
+previews = re.findall(r'<source type="image/webp" srcset="[^"]*(static/thumbs/[^"]+)"', catalog)
+assert previews
+for preview in previews:
+    header = (root/preview).read_bytes()[:12]
+    assert header[:4] == b"RIFF" and header[8:] == b"WEBP", preview
+assert 'class="catalog-controls" data-enhance>' in catalog and 'data-enhance hidden' not in pilot
 for url in articles:
     assert url[1:] in catalog, url
     assert origin + url in full
@@ -66,7 +75,7 @@ for url in articles:
     assert len(ids) == len(set(ids)), (url, "duplicate id")
     assert all(frag in ids for frag in re.findall('href="#([^"]+)"',html)),url
     assert not re.search(r'\[(?:CALCULATOR|LAB)\]|Undefined|None分',html)
-for test,amount in [('price',12),('order',16),('meeting',12)]:
+for test,amount in [('price',12),('order',16),('meeting',12),('invoice',16)]:
     assert f'id="{test}"' in lab
     folder = root/'static'/'lab'
     with (folder/f'{test}-answers.csv').open(encoding='utf-8-sig') as src:
@@ -76,9 +85,15 @@ for test,amount in [('price',12),('order',16),('meeting',12)]:
     assert len(rows['cases'])==amount and len(rows['runs'])==12
     assert all(len(r['out'])==amount for r in rows['runs'])
     assert all(key not in str(rows) for key in ('session_id','conversation_id','api_key','total_cost_usd','/Users/'))
-    for variant in ('short','rules'):
+    for variant in rows.get('methods', ('short','rules')):
         s = (folder/f'{test}-{variant}.txt').read_text()
-        assert all(c['input'] in s for c in rows['cases'])
+        if variant == 'image':
+            import hashlib
+            source = folder / rows['image']
+            assert source.name in s and hashlib.sha256(source.read_bytes()).hexdigest() == rows['image_sha256']
+            assert (folder/'invoice-practice.xlsx').is_file() and 'invoice-practice.xlsx' in lab
+        else:
+            assert all(c['input'] in s for c in rows['cases'])
     for c,answer in zip(rows['cases'],answers[1:]):
         assert c['id']==answer[0] and str(c['answer'])==answer[2]
-print('OK', len(articles), '記事、実務テスト40問と回答、目次、記事一覧、検索データ')
+print('OK', len(articles), '記事、実務テスト56問と回答、目次、記事一覧、検索データ')

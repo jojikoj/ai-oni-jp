@@ -91,7 +91,7 @@ related: toe-fix-worked-70percent toe-own-visibility-10 ad-results-per-cost-not-
 
 **書いてあるのに、見せていなかった**というのが実態です。
 
-## 見直し3 — 一覧のページ送りが検索結果に出ていた
+## <span id="3"></span>見直し3 — 一覧のページ送りが検索結果に出ていた {#3-1}
 
 3つ目は、論文一覧とそのページ送り（2ページ目、3ページ目…）です。
 

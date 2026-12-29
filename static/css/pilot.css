@@ -28,6 +28,8 @@
 .pilot-set h2 span {color:var(--key);font-size:1.15rem}
 .pilot-row {padding:22px 0;border-bottom:1px solid var(--line)}
 .pilot-row:last-child {border:none}
+.pilot-row:target {border-top:3px solid var(--accent);scroll-margin-top:0}
+.pilot-row:target h3 {color:var(--key)}
 .pilot-tag {display:flex;align-items:baseline;gap:10px;color:var(--muted);font-size:.8rem;margin-bottom:2px}
 .pilot-tag span {font-weight:bold;color:var(--key);font-size:.92rem}
 .pilot-choice {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}

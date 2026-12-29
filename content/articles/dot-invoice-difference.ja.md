@@ -12,7 +12,7 @@ author: AIの鬼編集部
 excerpt: 税抜10万円で一致した見積書と請求書。制作費は1万円減り、見積になかった配送費が1万円増えていました。ChatGPTのdotに照合を頼むとき、合計だけでは見えない差を2つの例で確かめます。
 seo_title: 見積も請求も10万円　ChatGPTのdotに何を照合させる？
 meta_desc: 2026年12月15日発表のChatGPTのdotにメールを送れる機能では、受信箱全体をつながず明細やスレッドを転送できます。合計10万円で一致する架空の見積書と請求書から内訳の差を見つける手順です。
-related: ai-price-change-rounding ai-order-change-mails chatgpt-mac-chart-check
+related: ai-invoice-duplicate-check ai-price-change-rounding ai-order-change-mails
 ---
 見積書も請求書も合計は税抜10万円なのに、内訳を見ると制作費が1万円減り、見積になかった配送費1万円が足されていることがあります。総額だけを見て支払いを通すと、減額の理由も追加費用の合意も抜けたままになります。
 
@@ -27,6 +27,8 @@ OpenAIは[2026年12月15日の発表](https://help.openai.com/en/articles/682545
 - 事前に承認した宛先と内容に対しては、送信ごとの再確認を挟まずに送る場合もあります
 
 [模擬10件の見積依頼メールをAIで仕分けた記録](/articles/jissen-mitsumori-agent/)でも課題になったとおり、読み取りを任せても人の確認場所を決めないと誤処理につながります。外部送信まで行える機能では、指示文だけで誤送信が防げるとは考えず、試すときは送信先や実在の取引情報を一切与えません。
+
+合計の違いに加えて番号の転記も確かめたい場合は、[画像と文字で請求書を照合する16問](../ai-invoice-duplicate-check/)に、台帳とExcelの検算表があります。
 
 ## 架空明細で試す照合の指示文
 

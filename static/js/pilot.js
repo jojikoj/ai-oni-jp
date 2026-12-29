@@ -128,5 +128,5 @@
   root.addEventListener('input',update);
   window.addEventListener('pageshow',update);
   update();
-  root.querySelectorAll('[data-enhance]').forEach(el=>el.hidden=false);
+  root.querySelectorAll('[data-enhance]').forEach(el=>el.removeAttribute('data-enhance'));
 })();

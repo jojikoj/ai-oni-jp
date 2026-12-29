@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   function grade(raw, cases) {
+    if (raw.length > 20000) throw new Error('回答が長すぎます。問題番号と答えの部分だけを貼ってください。');
     const text = raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1').trim();
     if (!text) throw new Error('回答欄が空です。AIの回答を貼るか「回答例で試す」を選んでください。');
-    if (text.length > 20000) throw new Error('回答が長すぎます。問題番号と答えの部分だけを貼ってください。');
     let answers;
     try {
       answers = JSON.parse(text);
@@ -100,7 +100,7 @@
       if (result) {
         input.removeAttribute('aria-invalid');
         show(result,output);
-        if (isExample) output.prepend(el('strong','回答例　Claude・基本の指示・1回目','sample-note'));
+        if (isExample) output.prepend(el('strong','回答例　'+section.dataset.sampleLabel,'sample-note'));
         if (window.gtag) window.gtag('event','lab_grade',{task:key, example:isExample});
       }
       output.focus({preventScroll:true});
@@ -126,11 +126,13 @@
       button.hidden = false;
       button.addEventListener('click', async () => {
         const source = document.getElementById(button.dataset.text);
-        const status = get('[data-copy-status]');
+        const status = button.closest('.test-source').querySelector('[data-copy-status]');
         const version = button.closest('.variant-head').querySelector('strong').textContent;
         try {
           await navigator.clipboard.writeText(source.textContent);
-          status.textContent = '「' + version + '」と' + cases.length + '問をコピーしました。普段のAIに貼ってください。';
+          status.textContent = button.hasAttribute('data-with-image')
+            ? '指示をコピーしました。照合用の画像も一緒に渡してください。'
+            : '「' + version + '」と' + cases.length + '問をコピーしました。普段のAIに貼ってください。';
           if (window.gtag) window.gtag('event','lab_copy',{variant:button.dataset.text});
         } catch {
           source.closest('details').open = true;
@@ -152,6 +154,14 @@
       el.scrollIntoView({block:'start'});
     }
   }
+  // 同じフラグメントを開き直す操作では hashchange が起きない。
+  document.querySelectorAll('a[href="#trace"]').forEach(link => {
+    link.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+      const target = document.getElementById('trace');
+      if (target) target.open = true;
+    });
+  });
   openAnchor();
   window.addEventListener('hashchange', openAnchor);
 })();
