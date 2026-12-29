@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block og_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="field-wrap pilot">
+  <header class="field-intro">
+    <p class="micro">自社の失敗12件から作成</p>
+    <h1>AIに任せる前の<wbr>業務自動化チェックリスト</h1>
+    <p>仕事を一つ選び、分かるところから記録します。<br>未確認の点と対応案を担当者に渡せます。</p>
+  </header>
+  <div class="pilot-actions">
+    <a class="quiet" href="{{ asset }}static/ai-oni-checklist.csv" download>空欄の表を保存（CSV）</a>
+    <a class="arrow-link" href="{{ rel }}articles/ai-failure-cases-own/">元になった12件の失敗を読む →</a>
+  </div>
+  <noscript><p>点検する内容と対応案はこのまま読めます。入力にはJavaScriptを有効にするか、CSVをお使いください。</p></noscript>
+  <div class="pilot-grid">
+    <div class="pilot-inputs">
+      <section id="scope" class="count-panel" data-enhance hidden>
+        <div class="pilot-heading">
+          <h2>試した仕事と回数</h2>
+          <button class="use-pilot" type="button" id="pilot-example">例を入れる</button>
+        </div>
+        <p>予定した処理を同じ期間で追います。やり直した分は重ねて数えず、分からない欄は空けてください。</p>
+        <div class="pilot-names">
+          <label>仕事（任意）<input id="pilot-job" type="text" autocomplete="off" maxlength="70" placeholder="例　日報の集計"></label>
+          <label>集計期間（任意）<input id="pilot-period" type="text" autocomplete="off" maxlength="32" placeholder="例　12月1日〜5日"></label>
+        </div>
+        <div class="pilot-counts">
+          {% for id,caption in [('plan','予定'),('start','開始'),('end','完了'),('receipt','受取確認')] %}
+          <label>{{ caption }}<span><input id="pilot-{{ id }}" type="text" inputmode="numeric" maxlength="8" autocomplete="off" aria-describedby="counts-note" placeholder="—">回</span></label>
+          {% endfor %}
+        </div>
+        <p id="counts-note">開始した中で完了した回、そのうち受け手が結果を確認できた回を数えます。作業途中も「未完了」に含みます。</p>
+        <p id="pilot-diff" role="status"></p>
+        <p class="pilot-note">個人名や取引先の情報は書かず、業務名だけにしてください。入力はこの画面内で処理し、ページを閉じると消えます。</p>
+      </section>
+      <div class="pilot-jump" data-enhance hidden><a class="quiet" href="#report">記録を確認 <span data-mini></span> ↓</a></div>
+      <div class="pilot-list">
+        {% set step = namespace(n=0) %}
+        {% for group in groups %}
+        <section class="pilot-set">
+          <h2><span>{{ '%02d'|format(loop.index) }}</span>{{ group.title }}</h2>
+          {% for number, title, check, action in group['items'] %}
+          {% set step.n = step.n+1 %}
+          <section class="pilot-row" data-case="{{ number }}" id="item-{{ number }}">
+            <div class="pilot-tag"><span>問{{ step.n }}</span>元の記録 {{ number }}</div>
+            <h3 id="title-{{ number }}">{{ title }}</h3>
+            <p>{{ check }}</p>
+            <div class="pilot-choice" role="radiogroup" aria-labelledby="title-{{ number }}" data-enhance hidden>
+              {% for value, word in [('open','未確認'),('ok','確認済み'),('fix','要対応'),('skip','対象外')] %}
+              <label><input type="radio" name="case-{{ number }}" autocomplete="off" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ word }}</span></label>
+              {% endfor %}
+            </div>
+            <p class="pilot-act"><b>対応例</b><span>{{ action }}</span></p>
+          </section>
+          {% endfor %}
+          {% if not loop.last %}
+          <div class="pilot-jump" data-enhance hidden><a class="quiet" href="#report">ここまでの記録を確認 <span data-mini></span> ↓</a></div>
+          {% endif %}
+        </section>
+        {% endfor %}
+      </div>
+    </div>
+    <aside class="pilot-out" id="report" data-enhance hidden>
+      <h2>今回の記録</h2>
+      <div class="pilot-meter-line"><span>確認状況</span><b id="pilot-meter-value"></b></div>
+      <progress id="pilot-meter" value="0" max="12" aria-label="確認状況"></progress>
+      <dl class="pilot-stats" aria-live="polite">
+        {% for status, name in [('ok','確認済み'),('fix','要対応'),('open','未確認'),('skip','対象外')] %}
+        <div><dt>{{ name }}</dt><dd id="count-{{ status }}"></dd></div>
+        {% endfor %}
+      </dl>
+      <p class="pilot-note">まだ確かめていないことは「未確認」、この仕事に当てはまらないことは「対象外」です。合否や安全性を採点するものではありません。</p>
+      <h3>次に見るところ</h3>
+      <div id="pilot-next" role="status"></div>
+      <div class="pilot-buttons">
+        <button type="button" class="action" id="pilot-save">記録を保存（TXT）</button>
+        <button type="button" class="quiet" id="pilot-copy">記録をコピー</button>
+      </div>
+      <details id="pilot-preview">
+        <summary>記録を読む・選択する</summary>
+        <label for="pilot-text">担当者に渡すメモ</label><textarea id="pilot-text" rows="11" readonly></textarea>
+      </details>
+      <p role="status" id="pilot-notice"></p>
+      <button type="button" class="pilot-reset" id="pilot-reset">最初からやり直す</button>
+      <div id="confirm-reset" hidden>
+        <p>この画面の入力と選択を消去します。</p>
+        <button class="quiet" type="button" id="cancel-reset">戻る</button>
+        <button class="quiet" type="button" id="do-reset">消去する</button>
+      </div>
+    </aside>
+  </div>
+
+  <section class="pilot-reading">
+    <h2>集計の読み方</h2>
+    <p>たとえば、日報の作成を5回予定し、4回開始、4回完了、受取確認が3回。未着手は1回、完了後の受取未確認も1回です。受取未確認には、届いていて返事だけがない場合もあります。先に処理番号と届け先を照合し、二重に送らないようにします。</p>
+    <p>元の記録番号は当社の<a href="{{ rel }}articles/ai-failure-cases-own/">失敗12件</a>と対応しています。点検の問いと対応例は、記録をもとに編集部が作った提案です。回数の例は架空です。</p>
+    <p>公開画面まで確かめる理由は、<a href="{{ rel }}articles/ai-check-after-domain-move/">当サイトの診断を送信できなかった記録</a>で紹介しています。確認にかかった時間が分かれば、<a href="{{ rel }}roi/">費用対効果</a>も試算できます。</p>
+  </section>
+</div>
+{% endblock %}

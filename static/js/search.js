@@ -1,92 +1,91 @@
-/* AIの鬼 サイト内検索 — サーバー不要。静的JSONを読んで絞り込む。 */
+/* 本文を含む索引を1度だけ読み、最後に入力された条件を使う。 */
 (function () {
-  "use strict";
-  var cfg = window.AIONI_SEARCH;
-  if (!cfg) return;
-
-  var input = document.getElementById("q");
-  var out = document.getElementById("search-results");
-  var status = document.getElementById("search-status");
-  var data = null, loading = false;
-
-  function esc(s) {
-    return String(s || "").replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  function load(cb) {
-    if (data) return cb();
-    if (loading) return;
-    loading = true;
-    status.textContent = cfg.strings.loading;
-    fetch(cfg.index)
-      .then(function (r) { return r.json(); })
-      .then(function (j) { data = j; loading = false; cb(); })
-      .catch(function () { loading = false; status.textContent = "—"; });
-  }
-
-  function score(item, terms) {
-    var t = (item.t || "").toLowerCase();
-    var d = ((item.d || "") + " " + (item.terms || "")).normalize("NFKC").toLowerCase();
-    var s = 0;
-    for (var i = 0; i < terms.length; i++) {
-      var w = terms[i];
-      if (t.indexOf(w) !== -1) s += t.indexOf(w) === 0 ? 12 : 8;
-      else if (d.indexOf(w) !== -1) s += 2;
-      else return 0;              // 全語を含むものだけ採用（AND検索）
+  'use strict';
+  const normal = text => String(text || '').normalize('NFKC').toLowerCase().replace(/[‐‑–−]/g,'-');
+  function search(rows,query) {
+    const words = [...new Set(normal(query).trim().split(/\s+/).filter(Boolean))];
+    if (!words.length) return [];
+    const hits = [];
+    for (const item of rows) {
+      const fields = [item.t,item.d,(item.terms || '') + ' ' + (item.label || ''),item.body].map(normal);
+      const places = words.map(term => fields.findIndex(f => f.includes(term)));
+      if (places.includes(-1)) continue;
+      const score = places.reduce((n,i) => n + [12,6,3,1][i],0);
+      let preview = item.d;
+      const word = words[places.indexOf(3)];
+      if (word) {
+        const at = fields[3].indexOf(word);
+        const start = Math.max(0,at - 35);
+        preview = (start ? '…' : '') + item.body.slice(start,start+115) + (start+115 < item.body.length ? '…' : '');
+      }
+      hits.push({item,preview,score});
     }
-    return s;
+    return hits.sort((a,b) => b.score-a.score);
   }
-
-  function render(q) {
-    var terms = q.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) {
-      out.innerHTML = ""; status.textContent = cfg.strings.prompt; return;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { search };
+  if (typeof document === 'undefined') return;
+  const page = document.querySelector('[data-index]');
+  if (!page) return;
+  const input = page.querySelector('#q');
+  const list = page.querySelector('#search-results');
+  const info = page.querySelector('#search-status');
+  const getQuery = () => (new URLSearchParams(location.search).get('q') || '').slice(0,120);
+  let data = null, retry = false, timer;
+  const element = (tag,text) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  };
+  function display() {
+    const query = input.value.trim();
+    list.replaceChildren();
+    if (!query) { info.textContent = '検索したい言葉を入力してください。'; return; }
+    if (retry) {
+      info.textContent = 'データを読み込めませんでした。接続を確認して、もう一度「検索」を押してください。';
+      return;
     }
-    var hits = [];
-    for (var i = 0; i < data.length; i++) {
-      var s = score(data[i], terms);
-      if (s > 0) hits.push({ item: data[i], s: s });
+    if (!data) { info.textContent = '記事を読み込んでいます…'; return; }
+    const found = search(data,query);
+    info.textContent = found.length ? '「' + query + '」を含む記事・ツールなど ' + found.length + '件' :
+      '一致する記事がありません。短い言葉に変えるか、上の検索例を試してください。';
+    for (const {item,preview} of found) {
+      const link = document.createElement('a');
+      link.href = page.dataset.root + item.u;
+      link.className = 'find-hit';
+      const label = item.label || (item.k === 'tool' ? '無料ツール' : 'ご案内');
+      link.append(element('span',label + (item.date ? '　' + item.date.replaceAll('-','.') : '')),
+        element('h2',item.t),element('p',preview));
+      list.append(link);
     }
-    hits.sort(function (a, b) { return b.s - a.s; });
-    hits = hits.slice(0, 60);
-
-    if (!hits.length) { out.innerHTML = ""; status.textContent = cfg.strings.none; return; }
-    status.textContent = cfg.strings.hits.replace("{n}", hits.length);
-
-    var html = "";
-    for (var j = 0; j < hits.length; j++) {
-      var it = hits[j].item;
-      var href = it.x ? it.u : cfg.rel + it.u;      // x=1 は外部リンク
-      var ext = it.x ? ' target="_blank" rel="noopener"' : "";
-      html += '<a class="search-hit" href="' + esc(href) + '"' + ext + '>' +
-              '<div class="search-hit-meta">' +
-              '<span class="pill ghost">' + esc(cfg.kinds[it.k] || it.k) + "</span>" +
-              (it.s ? '<span class="search-hit-src">' + esc(it.s) + "</span>" : "") +
-              "</div>" +
-              '<h3 class="search-hit-title">' + esc(it.t) + "</h3>" +
-              (it.d ? '<p class="search-hit-desc">' + esc(it.d) + "</p>" : "") +
-              "</a>";
-    }
-    out.innerHTML = html;
   }
-
-  var timer;
-  function onInput() {
+  async function load() {
+    retry = false;
+    display();
+    try {
+      const response = await fetch(page.dataset.index);
+      if (!response.ok) throw new Error('index');
+      const json = await response.json();
+      if (!Array.isArray(json)) throw new Error('format');
+      data = json;
+    } catch { retry = true; }
+    display();
+  }
+  function saveURL() {
+    const url = new URL(location.href);
+    if (input.value.trim()) url.searchParams.set('q',input.value.trim());
+    else url.searchParams.delete('q');
+    if (url.href !== location.href) history.replaceState(null,'',url);
+  }
+  input.value = getQuery();
+  input.addEventListener('input',event => {
     clearTimeout(timer);
-    var q = input.value.trim();
-    timer = setTimeout(function () { load(function () { render(q); }); }, 130);
-  }
-
-  input.addEventListener("input", onInput);
-
-  // URLの ?q= を初期値にする（SearchAction からの遷移に対応）
-  var m = location.search.match(/[?&]q=([^&]*)/);
-  if (m) {
-    input.value = decodeURIComponent(m[1].replace(/\+/g, " "));
-    onInput();
-  } else {
-    status.textContent = cfg.strings.prompt;
-  }
+    if (!event.isComposing) timer = setTimeout(() => { saveURL(); display(); },160);
+  });
+  input.addEventListener('compositionend',() => { saveURL(); display(); });
+  window.addEventListener('popstate',() => { input.value = getQuery(); display(); });
+  page.querySelector('form').addEventListener('submit',event => {
+    event.preventDefault(); clearTimeout(timer); saveURL();
+    if (retry) load(); else display();
+  });
+  load();
 })();

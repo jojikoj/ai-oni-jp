@@ -294,8 +294,18 @@
     .ac-sub-sp{display:none}
     @media(max-width:720px){.ac-sub-pc{display:none}.ac-sub-sp{display:inline}}
     .ac-form{display:flex;flex-wrap:wrap;gap:10px}
-    .ac-form input{flex:1 1 220px;min-width:0;padding:13px 15px;font-size:15px;
+    .ac-form{align-items:end}
+    .ac-form label{flex:1 1 210px;display:grid;gap:6px;font-weight:650;font-size:.86rem;color:var(--ink)}
+    .ac-form input{width:100%;min-width:0;padding:11px 12px;font-size:16px;font-weight:400;line-height:1.5;
         background:var(--surface);border:1px solid var(--line-strong);border-radius:11px;color:var(--text)}
+    .ac-form button#ac-submit{min-height:48px;padding-block:10px}
+    .ac-data,.ac-rubric,.ac-scope{margin:12px 0 0;line-height:1.75;color:var(--muted);font-size:.82rem}
+    .ac-data a{color:var(--key);text-decoration:underline;text-underline-offset:3px}
+    .ac-scope{margin-bottom:12px}
+    .ac-rubric summary{font-weight:700;color:var(--ink)}
+    .ac-rubric ul{list-style:none;margin:6px 0 0;padding:0}
+    .ac-rubric li{display:flex;gap:8px;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+    .ac-card,.ac-result,.ac-src,.ac-summary{overflow-wrap:anywhere}
     .ac-form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
     .ac-form button{flex:0 0 auto;padding:13px 26px;font-size:15px;font-weight:800;color:#fff;
         background:var(--accent);border:none;border-radius:11px;cursor:pointer;
@@ -357,26 +367,25 @@
     <span class="ac-eyebrow">その場で実測</span>
     <h2 id="ac-head" class="ac-head">{{ heading }}</h2>
   </div>
-  {# 説明文はPC/スマホで別文（CSSで切り替え）。スマホでは入力欄が縦積みになり
-     ボタンまでが遠いので、前置きを削って行数を減らす。 #}
-  <p class="ac-sub"><span class="ac-sub-pc">会社名を入れると、AIが御社をどう認識しているかをその場で測ります。「AIに正しく伝わっているか」は、これからの集客を左右します。</span><span class="ac-sub-sp">AIが御社をどう認識しているかを調べます。「AIに正しく伝わっているか」は、これからの集客を左右します。</span></p>
-
-  <form class="ac-form" id="ac-form" autocomplete="off">
-    <input type="text" id="ac-company" name="company" placeholder="会社名（例：株式会社◯◯製作所）" maxlength="80" required>
-    <input type="text" id="ac-product" name="product" placeholder="主力製品・サービス（任意）" maxlength="80">
-    <button type="submit" id="ac-submit">AIで実測する</button>
+  <p class="ac-sub">公開している会社名を使い、回答例と参照先を確認できます。同名の会社がある場合は地域も添えてください。</p>
+  <form class="ac-form" id="ac-form" method="post" autocomplete="off">
+    <label for="ac-company">会社名
+      <input type="text" id="ac-company" name="company" placeholder="例　株式会社○○（福岡市）" maxlength="80" required>
+    </label>
+    <label for="ac-product">製品・サービス名（任意）
+      <input type="text" id="ac-product" name="product" placeholder="例　板金加工" maxlength="80">
+    </label>
+    <button type="submit" id="ac-submit" disabled>無料で調べる</button>
   </form>
+  <p class="ac-data">入力した名称は診断のため外部の生成AIに送信します。個人情報や非公開の内容は入れないでください。<a href="{{ rel }}check/#criteria">判定の仕組み</a></p>
+  <noscript><p>診断にはJavaScriptを有効にしてください。</p></noscript>
   {% if turnstile_site_key %}
   {# Cloudflare Turnstile: いたずら連打によるAPI課金暴走を防ぐ。サイトキーが空なら出さない。 #}
   <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="light" data-size="flexible" style="margin-top:14px"></div>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   {% endif %}
 
-  {# 注記（「結果は毎回AIがその場で生成した実測です…」）は指示により削除（2026-08-02）。
-     実測前に断り書きを置くと押す手が止まるため。同趣旨の断りは結果カード内の
-     ac-tips-note / ac-offer-note に残してある。 #}
-
-  <div class="ac-result" id="ac-result" hidden></div>
+  <div class="ac-result" id="ac-result" role="region" aria-label="診断結果" aria-live="polite" hidden></div>
 
   <script>
   (function(){
@@ -384,43 +393,34 @@
     if(!form)return;
     var btn=document.getElementById('ac-submit');
     var box=document.getElementById('ac-result');
-    function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    btn.disabled=false;
+    function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
     function host(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return u;}}
-    // 判定は4段階。0-100点は廃止した（同一企業を3回測ると 86/76/92 と振れ、
-    // 判定まで反転したため。客が2回試して違う結果が出るツールは信用されない）。
-    // 実行ごとにブレない事実だけで区分し、点数のような見せかけの精度を出さない。
+    // 見つかった個々のサイトが本当に自社のものかは、参照先で確認してもらう。
     var LEVELS={
-      0:{ // 同名の会社が複数あって特定できない
-        label:'同名他社と区別されていない',
-        head:'AIは御社を、同じ社名の別会社と区別できていません。',
-        body:'御社の名前で尋ねても、AIはどの会社のことか特定できませんでした。別の会社の情報が御社の説明として返る可能性があります。',
-        tips:['社名だけでなく「地域＋事業内容」が結びつく形で書く（例: ○○県の△△加工）',
-              '所在地・設立・代表者・主要設備など、他社と区別できる情報を明記する']
-      },
-      1:{ // そもそも情報が無い
-        label:'AIに認識されていない',
-        head:'AIは御社を説明できませんでした。',
-        body:'AIに御社のことを尋ねた見込み客には、情報がほとんど届きません。判断材料がないため、AIは説明を避けるか、別の会社の情報を答えることがあります。',
-        tips:['公式サイトに「何を・誰に・どこで作っているか」を文章で書く（画像やPDFの中の文字はAIに読まれにくい）',
-              '会社概要に、所在地・設立・主要設備・対応分野を具体的に載せる']
-      },
-      2:{ // 説明はできるが、根拠が第三者情報だけ
-        label:'第三者の情報だけで語られている',
-        head:'AIは御社を説明できましたが、根拠に公式サイトがありません。',
-        body:'AIが見ているのは、求人サイトや企業データベースなど第三者の情報です。御社自身が伝えたい内容ではなく、他人が書いた情報で説明されています。',
-        tips:['公式サイトの事業内容を、検索される言葉で本文に書く（画像やPDF任せにしない）',
-              '主力製品・対応できる加工や仕様を、数字と条件を添えて明記する']
-      },
-      3:{ // 公式サイトが根拠として使われている
-        label:'公式サイトが根拠になっている',
-        head:'AIは御社の公式サイトを根拠に説明できています。',
-        body:'御社の発信はAIに届いています。ただし、同じ質問で競合がどう説明されるか、どちらが先に挙がるかは、この実測では測っていません。',
-        tips:['競合と比べられたときの差別化点を、サイト上に明文で置く',
-              '自社の実績や技術解説など一次情報を出し続け、引用され続ける状態をつくる']
-      }
+      0:{label:'同名の会社を区別できず',head:'今回は会社を特定できませんでした。',
+         body:'同じ名前の別会社の情報が混ざる可能性があります。地域やサービス名が御社と一致するかを確認してください。',
+         tips:['会社名に地域や主な事業を添えて確認する','所在地・製品名・事業内容を同じページに明記する']},
+      1:{label:'情報不足',head:'今回の回答では事業内容を確認できませんでした。',
+         body:'この条件で説明を得られなかったという結果です。ほかの質問や別のAIでは異なる場合があります。',
+         tips:['公式サイトで、誰に何を提供しているかを確認する','会社名の表記と所在地をそろえる']},
+      2:{label:'公式情報を確認できず',head:'説明は得られました。公式サイトの参照は未確認です。',
+         body:'参照先の運営者と更新日を確認してください。社名の一致だけでは、御社に関する記述かどうかは決まりません。',
+         tips:['求人サイトや名簿にある古い説明と公式情報を比べる','主力製品・対応範囲を具体的な言葉で示す']},
+      3:{label:'公式サイトの候補あり',head:'説明と公式情報の候補が見つかりました。',
+         body:'参照先が本当に御社のサイトか、回答に書かれた事実が掲載されているかを確かめてください。',
+         tips:['会社名・所在地・製品名を公式情報と突き合わせる','リンクが開き、引用に対応する記述が見つかるか確認する']}
     };
-    // 実測のあとに出す無料オファー。判定によって「何を出すか」を変える。
-    // 悪い結果の人に「競合比較」を出しても刺さらない（まず自社が先）。
+    function breakdown(d){
+      if(d.level<2)return '<p class="ac-rubric">この判定では項目別の加点をせず、固定の参考点を表示します。</p>';
+      var flags=d.judge||{};
+      var rubric=[['official','公式情報の候補',25],['business','事業内容',10],['products','製品・サービス',10],
+        ['location','所在地',5],['founded','設立年',5],['size','事業規模',10],['clients','取引先・事例',15],['media','第三者の報道',20]];
+      return '<details class="ac-rubric"><summary>参考点の内訳を確認する</summary><ul>'+rubric.map(function(row){
+        var found=row[0]==='official'?d.official:flags[row[0]];
+        return '<li><span>'+row[1]+'</span><span>'+(found?row[2]:0)+' / '+row[2]+'点</span></li>';
+      }).join('')+'</ul></details>';
+    }
     var OFFERS={
       0:{h:'同名他社と混同されている原因を、無料でお調べします',
          b:'どの会社の情報が御社の説明として返っているのか、そして混同を解くために<b>どの記述が足りないのか</b>を、実際の画面つきでお伝えします。費用はかかりません。',
@@ -436,33 +436,34 @@
          a:'無料で比較レポートを受け取る →'}
     };
     function render(d,company){
-      var lv = (typeof d.level==='number') ? d.level : 1;
+      if(!d || !Number.isInteger(d.level) || d.level<0 || d.level>3 ||
+         !Number.isInteger(d.score) || d.score<0 || d.score>100)throw new Error('診断結果を取得できませんでした。時間をおいてお試しください。');
+      var lv=d.level;
       var b = LEVELS[lv] || LEVELS[1];
       var of = OFFERS[lv] || OFFERS[1];
       // 0=同名で特定不可 は「届いていない」側なので、1と同じ赤で見せる
       var tone = (lv>=3) ? 'hi' : (lv===2 ? 'mid' : 'lo');
-      var src='';
-      if(d.sources&&d.sources.length){
-        // 自分の目で「うちのサイトが無い」と気づいてもらう。こちらは煽らない。
-        // 同じサイトの別ページが複数返ることがある。ドメイン単位で1件にまとめる。
-        // uri は vertexaisearch.cloud.google.com の中継URLで返ることがある。
-        // その場合 title に実サイトのドメインが入っているので、そちらを表示する。
-        var seen={},items=[];
+      var src='<p class="ac-src-h">今回の回答では、開ける参照先を取得できませんでした。</p>';
+      if(Array.isArray(d.sources)){
+        var seen=new Set(),items=[];
         d.sources.forEach(function(s){
-          var h=host(s.uri);
-          if(/vertexaisearch|googleapis|google\.com$/.test(h)) h=s.title||h;
-          else h=s.title||h;
-          if(!h||seen[h])return;
-          seen[h]=1;
-          items.push('<li><a href="'+esc(s.uri)+'" target="_blank" rel="noopener">'+esc(h)+'</a></li>');
+          if(!s||!s.uri)return;
+          var url;
+          try{url=new URL(s.uri);}catch(e){return;}
+          if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return;
+          var h=host(url.href);
+          var title=(/vertexaisearch|googleapis/.test(h)&&s.title)?s.title:h;
+          if(seen.has(url.href))return;
+          seen.add(url.href);
+          items.push('<li><a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(title)+'</a></li>');
         });
-        src='<div class="ac-src-h">AIがこの説明の根拠にしたサイトです。ここに御社の公式発信が入っているか、確認してください。</div>'
+        if(items.length)src='<div class="ac-src-h">参照先の候補です。運営元と、根拠の文章を確認してください。</div>'
           +'<ul class="ac-src">'+items.join('')+'</ul>';
       }
       var tips='<div class="ac-tips"><div class="ac-tips-h">まず打てる手</div><ul>'
         + b.tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')
         + '</ul><p class="ac-tips-note">一般的な対策です。御社に何が効くかは、実際の見え方を見ないと分かりません。</p></div>';
-      // 4段階のうちどこかを図で示す。数値スコアは出さない（精度を装わない）。
+      // 4段階と参考点は別の指標。
       var steps='<div class="ac-steps" aria-hidden="true">';
       for(var i=0;i<4;i++){steps+='<span class="ac-step'+(i<=lv?' on':'')+'"></span>';}
       steps+='</div>';
@@ -470,13 +471,15 @@
       // 相談に来た人に社名を打ち直させない＝ここでの離脱を減らす。
       // 受け取る側も「どの会社が、どの判定で相談に来たか」が最初から分かる。
       var q='{{ rel }}contact/?service=aeo&utm_source=aioni&utm_medium=checker'
-        +'&company='+encodeURIComponent(company)+'&lv='+lv;
+        +'&lv='+lv+'#company='+encodeURIComponent(company);
       box.innerHTML='<div class="ac-card">'
         +'<div class="ac-scorewrap '+tone+'">'
-        +'<div class="ac-score"><span class="ac-score-num">'+(d.score!=null?d.score:0)+'</span>'
+        +'<div class="ac-score"><span class="ac-score-num">'+d.score+'</span>'
         +'<span class="ac-score-max">/100</span></div>'
-        +'<div class="ac-score-side"><div class="ac-score-label">AI認知スコア</div>'
+        +'<div class="ac-score-side"><div class="ac-score-label">今回の参考点</div>'
         +'<div class="ac-level-label">'+esc(b.label)+'</div>'+steps+'</div></div>'
+        +'<p class="ac-scope">1種類のAIによる回答例です。点数は検索順位や引用される確率を示しません。</p>'
+        +breakdown(d)
         +'<div class="ac-verdict-head">'+esc(b.head)+'</div>'
         +'<p class="ac-verdict-body">'+esc(b.body)+'</p>'
         +(d.summary?'<div class="ac-summary">'+esc(d.summary)+'</div>':'')
@@ -485,14 +488,15 @@
         +'<div class="ac-offer"><div class="ac-offer-h">'+of.h+'</div>'
         +'<p class="ac-offer-b">'+of.b+'</p>'
         +'<a href="'+q+'">'+esc(of.a)+'</a>'
-        +'<p class="ac-offer-note">この画面の結果は保存していません。レポートをご希望の場合のみ、次の画面でご連絡先をお伺いします。</p>'
+        +'<p class="ac-offer-note">同じ入力の結果を最長24時間再利用します。レポートを希望する場合は、次の画面に会社名と判定を引き継ぎます。</p>'
         +'</div></div>';
     }
     form.addEventListener('submit',function(e){
       e.preventDefault();
       var company=document.getElementById('ac-company').value.trim();
       var product=document.getElementById('ac-product').value.trim();
-      if(!company)return;
+      if(btn.disabled)return;
+      if(!company){box.hidden=false;box.textContent='会社名を入力してください。';document.getElementById('ac-company').focus();return;}
       {% if turnstile_site_key %}
       var tsToken=(window.turnstile&&document.querySelector('.cf-turnstile'))
         ?window.turnstile.getResponse(document.querySelector('.cf-turnstile')):'';
@@ -501,29 +505,25 @@
       var tsToken='';
       {% endif %}
       box.hidden=false;btn.disabled=true;
-      box.innerHTML='<p class="ac-loading">AIが実測中です…（10〜20秒ほどかかります）</p>';
-      fetch('{{ diagnose_endpoint }}',{method:'POST',headers:{'Content-Type':'application/json'},
+      var controller=new AbortController();
+      var timer=window.setTimeout(function(){controller.abort();},65000);
+      box.innerHTML='<p class="ac-loading">回答と参照先を調べています。しばらくお待ちください。</p>';
+      fetch('{{ diagnose_endpoint }}',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},
         body:JSON.stringify({company:company,product:product,turnstile_token:tsToken})})
         .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
         .then(function(res){
           if(!res.ok)throw new Error(res.j&&res.j.error||'error');
           render(res.j,company);
-          if(window.gtag)gtag('event','ai_check',{company_len:company.length});
+          if(window.gtag)gtag('event','ai_check');
         })
         .catch(function(err){
-          // サーバーが理由を返している場合（レート制限など）はそれを見せる。
-          // 「実測に失敗」だけだと、混雑なのか故障なのか利用者に伝わらない。
           var raw=(err&&err.message)||'';
-          // fetch 自体が失敗すると raw は 'Failed to fetch'（TypeError）。
-          // サーバーには届いていない＝通信が遮断された状態で、そのまま出すと
-          // 英語のまま意味が伝わらないので、原因の当たりまで含めて日本語にする。
-          var msg=/Failed to fetch|NetworkError|Load failed/i.test(raw)
-            ?'実測サーバーに接続できませんでした。広告ブロッカーや拡張機能を切って、'
-             +'https://ai-oni.jp/ から再度お試しください。'
-            :(raw&&raw!=='error'?raw:'実測に失敗しました。時間をおいて再度お試しください。');
+          var msg=err.name==='AbortError'?'時間内に回答を取得できませんでした。少し待ってからお試しください。':
+            err instanceof TypeError?'診断サービスに接続できませんでした。通信状況を確認して再度お試しください。':
+            /[ぁ-んァ-ヶ一-龠]/.test(raw)?raw:'実測に失敗しました。時間をおいて再度お試しください。';
           box.innerHTML='<p class="ac-error">'+esc(msg)+'</p>';
         })
-        .finally(function(){btn.disabled=false;
+        .finally(function(){clearTimeout(timer);btn.disabled=false;
           {% if turnstile_site_key %}if(window.turnstile){try{window.turnstile.reset();}catch(e){}}{% endif %}
         });
     });

@@ -1,0 +1,84 @@
+"""公開前に python -m aioni.build && python tests/field_site.py 。標準ライブラリだけで点検。"""
+import csv
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+from xml.etree import ElementTree as ET
+
+root = Path("dist")
+origin = "https://ai-oni.jp"
+site = ET.parse(root / "sitemap.xml")
+pages = {urlsplit(n.findtext("{*}loc")).path: n.findtext("{*}lastmod")
+         for n in site.findall("{*}url")}
+articles = [u for u in pages if u.startswith("/articles/") and u != "/articles/"]
+idx = json.loads((root / "static/search-ja.json").read_text())
+by_url = {"/" + el["u"]: el for el in idx}
+assert "/lab/" in pages and "/lab/" in by_url
+assert "/search/" not in pages
+assert "/pilot/" in pages and "/pilot/" in by_url
+pilot = (root/'pilot/index.html').read_text()
+with (root/'static/ai-oni-checklist.csv').open(encoding='utf-8-sig') as stream:
+    checklist = list(csv.reader(stream))
+assert len(checklist)==13 and pilot.count('class="pilot-row"')==12
+for row in checklist[1:]:
+    assert len(row)==9 and f'id="item-{row[0]}"' in pilot and row[2] in pilot
+assert not re.search(r'\bdata-(?:case|filter)="[^"]*None',pilot)
+alias = (root/'mitsumori-mail-ai/index.html').read_text()
+assert 'content="0;url=/articles/jissen-mitsumori-agent/"' in alias
+assert 'https://ai-oni.jp/articles/jissen-mitsumori-agent/' in alias
+assert '/mitsumori-mail-ai/' not in pages
+assert set(articles) == {u for u in by_url if u.startswith("/articles/")}
+catalog = (root / "articles/index.html").read_text()
+lab = (root / "lab/index.html").read_text()
+full = (root / "llms-full.txt").read_text()
+assert "[CALCULATOR]" not in full and "外部の研究・調査の解説ほか" not in full
+assert "Ti-6Al-4V" in by_url['/articles/jissen-mitsumori-agent/']['body']
+assert "HANDOFF.md" in by_url['/articles/toe-handoff-board/']['body']
+lab_graph = json.loads(lab.split('<script type="application/ld+json">')[1].split('</script>')[0])['@graph']
+datasets = [item for item in lab_graph if item['@type'] == "Dataset"]
+assert len(datasets)==3
+for item in datasets:
+    assert 50 <= len(item["description"]) <= 5000 and item["datePublished"]
+    assert 'id="' + urlsplit(item["url"]).fragment + '"' in lab
+    for link in item["distribution"]:
+        path = urlsplit(link["contentUrl"]).path[1:]
+        assert (root / path).is_file() and path in lab
+assert "| 確認したこと | 受付の応答 | さらに確認したこと |" in full
+assert "### 診断の受付に、移転前の設定が残っていた" in full
+assert "data-filter" in catalog
+for url in articles:
+    assert url[1:] in catalog, url
+    assert origin + url in full
+    html = (root / url[1:] / "index.html").read_text()
+    article = html.split('<article class="article"')[1].split('</article>')[0]
+    assert 'class="reading-toc"' in article and 'class="reading-path"' in article, url
+    assert 'data-evidence' in article
+    if pages[url]=="2026-12-29":
+        assert 'data-quiz=' in article, url
+    assert '<h2 id=' in article and not re.search(r'<h[23][^>]*>\s*</h[23]>',article), url
+    graph = json.loads(html.split('<script type="application/ld+json">')[1].split('</script>')[0])['@graph']
+    node, = [item for item in graph if item['@type']=='Article']
+    assert node['dateModified'] == pages[url] and node['url']==origin+url
+    assert node['image'] in html and node['articleSection']
+    assert node.get('description') and node.get('author')
+    ids = re.findall(r'\bid="([^"]+)"',html)
+    assert len(ids) == len(set(ids)), (url, "duplicate id")
+    assert all(frag in ids for frag in re.findall('href="#([^"]+)"',html)),url
+    assert not re.search(r'\[(?:CALCULATOR|LAB)\]|Undefined|None分',html)
+for test,amount in [('price',12),('order',16),('meeting',12)]:
+    assert f'id="{test}"' in lab
+    folder = root/'static'/'lab'
+    with (folder/f'{test}-answers.csv').open(encoding='utf-8-sig') as src:
+        answers = list(csv.reader(src))
+    assert len(answers) == amount+1
+    rows = json.loads((folder/f'{test}-results.json').read_text())
+    assert len(rows['cases'])==amount and len(rows['runs'])==12
+    assert all(len(r['out'])==amount for r in rows['runs'])
+    assert all(key not in str(rows) for key in ('session_id','conversation_id','api_key','total_cost_usd','/Users/'))
+    for variant in ('short','rules'):
+        s = (folder/f'{test}-{variant}.txt').read_text()
+        assert all(c['input'] in s for c in rows['cases'])
+    for c,answer in zip(rows['cases'],answers[1:]):
+        assert c['id']==answer[0] and str(c['answer'])==answer[2]
+print('OK', len(articles), '記事、実務テスト40問と回答、目次、記事一覧、検索データ')

@@ -5,7 +5,7 @@
 <section class="page-head">
   <span class="page-eyebrow">無料ツール</span>
   <h1>AI導入の費用対効果シミュレーター</h1>
-  <p class="page-sub">月に何件あれば元が取れる？　AIの回答を人が確かめる時間と、人に戻す仕事の割合を含めて試算します。</p>
+  <p class="page-sub">AIの回答を人が再確認する時間と、手作業の割合を入れてください。月に何件あれば費用を賄えるか、1件に何分までかけられるかを両方計算します。</p>
 </section>
 <section class="section roi">
   <div>
@@ -38,13 +38,29 @@
         <div><dt>月の短縮時間</dt><dd id="saved"></dd></div>
         <div><dt>月額費用を賄う件数</dt><dd id="threshold"></dd></div>
         <div><dt>初期費用の回収期間</dt><dd id="months"></dd></div>
+        <div><dt>1年目の差引額</dt><dd id="annual"></dd></div>
+        <div><dt>1年目のROI</dt><dd id="percent"></dd></div>
       </dl>
       <p id="advice"></p>
+      <div class="roi-limit"><h3>1件にかけられる時間</h3><p id="ceiling"></p><p id="year-limit"></p></div>
+      <a class="arrow-link" href="#compare">確認が長引いた場合を比べる ↓</a>
       <a href="{{ rel }}contact/?service=agent" class="btn btn-primary">自社のAI導入について相談する →</a>
     </div>
   </div>
 </section>
-<section class="wrap article-body prose">
+<section class="roi-replay" id="compare" hidden>
+  <div class="line-head">
+    <h2>人の確認に時間がかかったら？</h2>
+    <button type="button" class="quiet" id="save-estimate">計算表を保存（CSV）</button>
+  </div>
+  <p>AIを使う案件だけ、1件あたりの入力・確認・修正にかかる時間を変えます。ほかの条件は同じです。</p>
+  <table>
+    <thead><tr><th scope="col">条件</th><th scope="col">人の時間<br>／件</th><th scope="col">月の差引額</th><th scope="col">回収期間</th></tr></thead>
+    <tbody id="time-scenarios"></tbody>
+  </table>
+  <p id="one-minute"></p>
+</section>
+<section class="wrap article-body prose roi-notes">
   <h2>月100件の見積依頼を例に計算する</h2>
   <p>1件15分の作業のうち、70件はAIを使って人の作業を4分に、残り30件は今までどおりと仮定します。短縮できるのは70件 × 11分で、月12時間50分です。1時間2,400円なら30,800円分。月額1万円を引くと20,800円分が残り、初期費用62,400円を3か月で賄えます。</p>
   <p>確認に4分ではなく10分かかったらどうでしょう。短縮分は月14,000円、月額費用を引くと4,000円分です。初期費用の回収には15.6か月かかります。導入を決める前に、担当者が最後に手を離すまでを測ってみてください。</p>
@@ -55,8 +71,13 @@
     <li>AIを試してから人がやり直す場合は、試した分も含めてAI利用時の平均時間に入れます。最初から人だけで処理した案件と分けます。</li>
   </ol>
   <p>月の短縮時間は、月の件数 × AIを使う割合 × 1件当たりの短縮分 ÷ 60。月額費用を賄う件数は、月額費用を全件平均の時間短縮の価値で割り、端数を切り上げます。初期費用の回収期間は毎月の条件が同じと仮定し、0.1か月単位で切り上げます。</p>
+  <h2>確認に使える時間と1年目の費用</h2>
+  <p>AIを使うのは月70件。1人時2,400円なら1分40円なので、確認が全件で1分ずつ延びると、月に70 × 40 ＝ 2,800円分の時間を使います。月額1万円を賄うには、15分から（10,000 ÷ 2,800）分を引いて、1件あたり約11分25秒以内に収める必要があります。</p>
+  <p>初期費用も12か月で賄うなら、月に必要な額は10,000 ＋ 62,400 ÷ 12 ＝ 15,200円。1件あたりの上限は9分34秒です。上限は秒未満を切り捨てて表示します。年内の回収を優先する場合、10分では足りません。</p>
+  <p>1年目の差引額は、月の短縮時間の労務費換算額から月額費用を引き、12を掛けてから初期費用を引いた値です。これを初期費用と12か月分の月額費用の合計で割った割合をROIとしています。費用が0円の場合は算出しません。売上の変化や現金収支は含みません。</p>
   <h2>どこまでAIに任せられるか</h2>
   <p>当社の<a href="../articles/jissen-mitsumori-agent/">見積依頼メール10件の模擬実験</a>では、7件は返信の下書きを作れました。残る3件を人に回した理由も公開しています。上の金額と時間は説明用の例で、この実験の測定値ではありません。</p>
+  <p>条件を決めるところからなら、<a href="../lab/#order">注文メール16問</a>で確認を人に戻す条件を検討できます。製造現場では、<a href="../articles/ai-inspection-recheck-time/#recheck-calc">検査の警告数を使って再確認の人手を求める計算機</a>も用意しています。</p>
   <p><a href="../shippai/">導入前に確認したいAIの失敗事例と対策を見る →</a></p>
 </section>
 {% endblock %}

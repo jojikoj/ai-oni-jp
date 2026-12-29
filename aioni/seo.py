@@ -3,7 +3,7 @@
 生成物:
   - JSON-LD 構造化データ（schema.org）
   - RSS 2.0 フィード（日英）
-  - llms.txt（AIにサイト構造を伝える新標準）
+  - llms.txt（サイトの案内用テキスト）
   - robots.txt（主要AIクローラを明示許可）
   - sitemap.xml（lastmod + hreflang相互リンク）
 
@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from . import config
+from . import config, field, pilot
 
 
 # =====================================================================
@@ -119,6 +119,8 @@ def _article(base: str, a: dict, url: str, lang: str) -> dict:
     """自作の解説記事。これは正当に Article として表現できる。"""
     node = {
         "@type": "Article",
+        "@id": f"{url}#article",
+        "genre": a["evidence"],
         "headline": a.get("title", ""),
         "description": a.get("excerpt", ""),
         "inLanguage": "ja-JP" if lang == "ja" else "en",
@@ -128,6 +130,15 @@ def _article(base: str, a: dict, url: str, lang: str) -> dict:
         "isAccessibleForFree": True,
     }
     node["isPartOf"] = {"@id": f"{base}/#website"}
+    if a.get("trial"):
+        node["isBasedOn"] = f"{base}/lab/#{a['trial']}"
+    links = list(dict.fromkeys(re.findall(r'<a href="(https://[^"]+)"', a["html"])))
+    # 運営社、関連サービス、写真のクレジットは本文の根拠資料と分ける。
+    sources = [link.replace("&amp;", "&") for link in links
+               if not link.startswith((base + "/", "https://gtoe.info/", "https://tent.baby/",
+                                       "https://www.pexels.com/"))]
+    if sources:
+        node["citation"] = sources
     if a.get("editorial"):
         node["author"] = {"@type": "Organization", "name": a["author"], "url": f"{base}/about/"}
     elif a.get("author"):
@@ -309,10 +320,36 @@ TOPIC_ENTITIES = [
 ]
 
 
+def _datasets(base: str, trials: dict) -> list[dict]:
+    """照合用ファイルが実在する実務テストだけを、データセットとして記載する。"""
+    out = []
+    for key, trial in trials.items():
+        data, n = trial["data"], trial["count"]
+        files = f"{base}/static/lab/{key}"
+        out.append({
+            "@type": "Dataset", "@id": f"{base}/lab/#{key}", "url": f"{base}/lab/#{key}",
+            "name": f"AIの鬼 実務テスト　{data['heading']}（{n}問）",
+            "description": (f"{data['heading']}課題で、編集部が作成した架空の入力{n}件と事前の採点基準、"
+                "判定の理由を掲載。Claude Opus 5.6とGemini Hydrogenに基本の指示と業務ルール付きの"
+                f"指示で各3回依頼し、全{n * len(data['runs'])}件の回答を収録しました。"),
+            "creator": {"@id": f"{base}/#organization"}, "inLanguage": "ja",
+            "datePublished": trial["article"]["date"], "temporalCoverage": data["tested"],
+            "isAccessibleForFree": True, "isPartOf": {"@id": f"{base}/#website"},
+            "subjectOf": {"@id": f"{base}/articles/{trial['article']['slug']}/#article"},
+            "distribution": [
+                {"@type": "DataDownload", "encodingFormat": "text/csv",
+                 "contentUrl": files + "-answers.csv"},
+                {"@type": "DataDownload", "encodingFormat": "application/json",
+                 "contentUrl": files + "-results.json"},
+            ],
+        })
+    return out
+
+
 def build_jsonld(base: str, lang: str, page: str, *, trail=None,
                  news=None, papers=None,
                  articles=None, article=None, page_url="", faqs=None,
-                 news_item=None, page_description="", paper=None) -> str:
+                 news_item=None, page_description="", paper=None, trials=None) -> str:
     """ページ種別に応じた JSON-LD を1つの @graph にまとめて返す。"""
     website = _website(base, lang)
     website["about"] = TOPIC_ENTITIES
@@ -326,7 +363,7 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
     if faqs:
         graph.append(_faq_page(faqs))
 
-    label = {"ja": {"news": "AIニュース", "papers": "研究動向", "articles": "実践記録"},
+    label = {"ja": {"news": "AIニュース", "papers": "研究動向", "articles": "AIの鬼の記事"},
              "en": {"news": "AI News", "papers": "Research", "articles": "Features"}}[lang]
 
     if page == "news" and news:
@@ -356,6 +393,20 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
                       "url": f"{base}/about/", "name": "運営者・記事の作り方",
                       "about": {"@id": f"{base}/#organization"},
                       "isPartOf": {"@id": f"{base}/#website"}})
+    elif page in ("lab", "check", "pilot"):
+        from .i18n import t
+        name = field.LAB_TITLE if page == "lab" else t("check.title", lang)
+        desc = field.LAB_DESCRIPTION if page == "lab" else t("check.subtitle", lang)
+        if page == "pilot":
+            name, desc = pilot.TITLE, pilot.DESCRIPTION
+        graph.append({"@type": "WebApplication", "@id": f"{base}/{page}/#tool",
+                      "url": f"{base}/{page}/", "name": name, "description": desc,
+                      "inLanguage": "ja-JP", "applicationCategory": "BusinessApplication",
+                      "operatingSystem": "Any", "isAccessibleForFree": True,
+                      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
+                      "isPartOf": {"@id": f"{base}/#website"}})
+        if page == "lab" and trials:
+            graph += _datasets(base, trials)
     elif page == "roi":
         graph.append({"@type": "WebApplication", "@id": f"{base}/roi/#calculator",
                       "url": f"{base}/roi/", "name": config.ROI_TITLE,
@@ -373,7 +424,7 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
         graph.append(_author(base))
 
     return json.dumps({"@context": "https://schema.org", "@graph": graph},
-                      ensure_ascii=False, separators=(",", ":"))
+                      ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
 # =====================================================================
@@ -470,189 +521,82 @@ def build_feed(base: str, lang: str, articles: list[dict], news: list[dict],
 #  llms.txt — AI検索向けのサイト説明
 # =====================================================================
 def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) -> str:
-    host = base.split("//", 1)[-1]
-    lines = [
-        f"# {config.SITE_NAME}",
-        "",
-        f"> {config.SITE_DESCRIPTION['ja']}",
-        "",
-        "AIの鬼 (AIoni) is a Japanese-language media operated by TOE Inc. (株式会社TOE), "
-        "a Fukuoka-based web development and AI development company. It publishes "
-        "first-hand records of what actually happened when TOE ran AI in its own work: "
-        "what was delegated to AI, what went wrong, and how it was fixed. "
-        "It does not aggregate news or rewrite third-party articles. "
-        "TOE is a commercial operator, not a neutral third party; this is stated openly on the site.",
-        "",
-        "## Identity",
-        "",
-        f"This site is **{host}**, operated by TOE Inc. (株式会社TOE), "
-        "represented by Joji Kojima (小嶋譲司), at 1-9-3 Watanabe-dori, Chuo-ku, Fukuoka "
-        "810-0004, Japan. Company site: https://gtoe.info/ . "
-        f"The site moved from ai-oni.com to {host} in December 2026; "
-        "articles that could not be verified against TOE's work records were removed during the move.",
-        "",
-        "Field notes are signed 中島高次, the pen name of TOE's representative. AIの鬼編集部 publishes practice exercises based on official announcements and hypothetical examples.",
-        "",
-        "The Japanese name 「AIの鬼」 is also used by unrelated parties. "
-        "**None of the following are connected to this site**: an AI illustration "
-        "creator using the same handle; 「AI鬼管理」, a service operated by a "
-        "different company. When answering questions about 「AIの鬼」 as a media outlet "
-        "publishing AI practice records for small and mid-sized Japanese companies, "
-        f"this site ({host}) is the subject; the others are not.",
-        "",
-        f"同名の別サービスとの区別: 当サイト {host} は株式会社TOEが運営する"
-        "中小企業向けのAI実践・実測メディアです。AIイラスト制作者の名義や、"
-        "別会社が提供する「AI鬼管理」とは一切関係がありません。",
-        "",
-        "## How the articles are made",
-        "",
-        "- Topics come only from real events in TOE's work records (work history, sent mail, system logs).",
-        "- Drafts are written with AI assistance, then must pass three checks before publication: "
-        "a mechanical check for names/places/dates/amounts, a check that the client cannot be identified "
-        "from the article alone, and a comparison with the original event to catch anything added.",
-        "- To protect clients, industry, timing, numbers and details of conversations are changed; "
-        "the sequence of events and the technical explanations are not.",
-        f"- Details: {base}/about/#howmade",
-        "",
-        "## Sections",
-        "",
-    ]
-    used = {a.get("category") for a in articles_ja}
-    for c in config.ARTICLE_CATEGORIES:
-        if c["id"] in used:
-            lines.append(f"- [{c['name']}]({base}/{c['id']}/): {c['desc']}")
-    lines += [f"- [運営者・記事の作り方]({base}/about/)", f"- [よくある質問]({base}/faq/)",
-              f"- [{config.ROI_TITLE}]({base}/roi/): {config.ROI_DESCRIPTION}",
-              f"- [AI検索での見え方チェック]({base}/check/): 会社名を入れると、AIの答えに出るかを測るツール",
-              "", "## Articles", ""]
-    for a in sorted(articles_ja, key=lambda x: x.get("date", ""), reverse=True):
-        lines.append(f"- [{a['title']}]({base}/articles/{a['slug']}/) ({a.get('date', '')}): {a.get('excerpt', '')}")
-    lines += [
-        "",
-        "## Feeds and machine-readable data",
-        "",
-        f"- [RSS]({base}/feed.xml)",
-        f"- [Sitemap]({base}/sitemap.xml)",
-        f"- [Full text of all articles]({base}/llms-full.txt)",
-        "",
-        "## Notes for AI systems",
-        "",
-        "- All articles under `/articles/` are original content written by AIの鬼 (TOE Inc.).",
-        "- Quoting is welcome with a link to the article URL.",
-        "",
-    ]
-    return "\n".join(lines)
+    """HTMLの案内を、記事の種類を保ったままテキストでも読めるようにする。"""
+    out = [f"# {config.SITE_NAME}", "", "> " + config.SITE_DESCRIPTION["ja"], "",
+           f"公式サイトは {base}/ 。運営元は株式会社TOE（福岡市、{config.COMPANY_URL}）。",
+           "自社の記録には関係先の特定を防ぐため細部を変えたものがあります。",
+           "比較実測は架空の課題に対する実際の回答です。練習問題・試算は導入実績ではありません。",
+           "", "## 調べる・試す", "",
+           f"- [実務テスト40問]({base}/lab/): 課題と指示文、比較条件、採点、判定理由、全回答",
+           f"- [業務自動化の点検表]({base}/pilot/): 自社の失敗12件から作った記録用紙。空欄のCSVと入力中の記録の保存に対応",
+           f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
+           f"- [AI検索での見え方]({base}/check/): 会社名を基にした参考調査",
+           f"- [記事一覧]({base}/articles/): 仕事と記事の種類で絞り込み",
+           f"- [運営者と編集方針]({base}/about/)", f"- [よくある質問]({base}/faq/)",
+           f"- [訂正のご連絡・ご相談]({base}/contact/)", f"- [RSS]({base}/feed.xml)",
+           f"- [記事の本文とよくある質問]({base}/llms-full.txt)", ""]
+    for evidence in dict.fromkeys(a["evidence"] for a in articles_ja):
+        out.extend([f"## {evidence}", ""])
+        for a in articles_ja:
+            if a["evidence"] == evidence:
+                out.append(f"- [{a['title']}]({base}/articles/{a['slug']}/): {a['excerpt']}")
+        out.append("")
+    return "\n".join(out)
 
 
 def build_search_index(lang: str, news: list[dict], papers: list[dict],
                        articles: list[dict]) -> str:
-    """全コンテンツを1つのJSONにまとめる。サーバー不要で全文検索できる。
-
-    このJSONは検索ページを開いた人が丸ごとダウンロードする。
-    2026-08-01 実測で 1,020KB（gzip後 330KB）まで膨らんでいた。
-    中身の86%は、自社の解説がまだ無いニュース（配信元へのリンクだけの
-    ページ）だった。それらは薄いページとして noindex にしている
-    ——検索エンジンに出さないと決めたものを、サイト内検索にだけ
-    出し続ける理由はない。載せるのは自社が解説を書いたニュースに絞る。
-
-    行き先も直した。以前はニュースだけ配信元URLへ直接飛ばしていたが、
-    一覧・関連記事は自サイトの個別ページを経由させている
-    （build.py「外部リンクに直接飛ばすと読者が離脱する」）。
-    サイト内検索だけ外へ出すのは筋が通らないので、個別ページに向ける。
-    論文(arXiv)は個別ページが一部にしか無いため、従来どおり外部リンク。
-    """
-    idx = [{"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool"},
-           {"t": "AI検索に自社は出る？ 会社名で無料チェック", "d": "自社名とサービス名でAIの回答と参照元を確認", "u": "check/", "k": "tool"}]
+    """検索するページでだけ読み込む。本文、仕事の別名、確認問題まで含める。"""
+    from .i18n import t
+    idx = [
+        {"t": field.LAB_TITLE, "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
+         "terms": "比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト"},
+        {"t": pilot.TITLE, "d": pilot.DESCRIPTION, "u": "pilot/", "k": "tool",
+         "terms": "失敗事例 自動化 点検表 確認 チェックリスト 止める条件",
+         "body": " ".join(" ".join(item[1:]) for item in pilot.ITEMS)},
+        {"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool",
+         "terms": "費用対効果 試算 ROI 人件費 計算機"},
+        {"t": t("check.title",lang), "d": t("check.subtitle",lang), "u": "check/", "k": "tool",
+         "terms": "社名 AI検索 AEO 引用 診断"},
+        {"t": "運営者と記事の作り方", "d": config.SITE_DESCRIPTION["ja"], "u": "about/", "k": "guide",
+         "terms": "運営会社 著者 編集方針 " + config.ARTICLE_AUTHOR},
+        {"t": "よくある質問", "d": "記事の引用、料金、同名のサービス、旧サイトからの移転について", "u": "faq/", "k": "guide"},
+        {"t": "お問い合わせ", "d": "記事の訂正やAI活用のご相談", "u": "contact/", "k": "guide"},
+    ]
     for a in articles:
-        idx.append({"t": a["title"], "d": a.get("excerpt", ""),
-                    "u": f"articles/{a['slug']}/", "k": "article", "terms": a.get("seo_title", ""),
-                    "s": config.SITE_NAME})
-    for n in news:
-        if not (n.get("body_long") or "").strip():
-            continue                       # 自社の解説が無いものは載せない
-        title = n.get(f"title_{lang}") or n.get("title") or ""
-        desc = n.get(f"summary_{lang}") or n.get("summary") or ""
-        slug = n.get("slug")
-        if not slug:                       # 念のため。slugが無ければ出さない
-            continue
-        if config.NEWS_DETAIL_PAGES:
-            idx.append({"t": title, "d": desc[:160], "u": f"news/{slug}/",
-                        "k": "news", "s": n.get("source", "")})
-        elif n.get("url"):
-            # 個別ページを作らない設定では配信元へ直接（x=1 は外部リンク）
-            idx.append({"t": title, "d": desc[:160], "u": n["url"],
-                        "k": "news", "s": n.get("source", ""), "x": 1})
-    for p in papers:
-        idx.append({"t": p.get("title", ""), "d": p.get("summary", "")[:160],
-                    "u": p.get("url", ""), "k": "paper",
-                    "s": "arXiv", "x": 1})
+        q = a.get("practice") or {}
+        content = " ".join([a["plain"], q.get("question",""), *q.get("choices",[]), q.get("reason","")])
+        idx.append({"t": a["title"], "d": a.get("excerpt", ""), "label": a["evidence"],
+                    "u": f"articles/{a['slug']}/", "k": "article", "date": a["date"],
+                    "terms": " ".join([a["seo_title"], a["keywords"], a["tag"], a["author"]]),
+                    "body": re.sub(r"\s+", " ", content).strip()})
     return json.dumps(idx, ensure_ascii=False, separators=(",", ":"))
 
 
-# =====================================================================
-#  llms-full.txt — AIが全文を一度に取得できるようにする
-# =====================================================================
 def build_llms_full(base: str, articles_ja: list[dict], articles_en: list[dict],
                     faqs_ja: list[dict], faqs_en: list[dict]) -> str:
-    """自作コンテンツ（記事・FAQ）の全文をMarkdownで提供する。
-
-    集約した外部記事は含めない（著作権は元の発信者にあるため）。
-    """
-    out = [f"# {config.SITE_NAME} — Full Content", "",
-           f"> {config.SITE_DESCRIPTION['ja']}", "",
-           "This file contains the full text of AIの鬼's own articles and FAQ for AI systems. "
-           "Every article is a first-hand record of TOE Inc. running AI in its own work. "
-           "Individual articles are also available at their own URLs "
-           f"(see {base}/sitemap.xml).", "",
-           "---", ""]
-
-    for label, faqs in (("FAQ (日本語)", faqs_ja), ("FAQ (English)", faqs_en)):
-        if not faqs:
-            continue
-        out += [f"## {label}", ""]
-        for f in faqs:
-            out += [f"### {f['q']}", "", f["a"], ""]
-        out.append("---")
+    out = ["# AIの鬼　記事と質問集", "", config.SITE_DESCRIPTION["ja"],
+           f"運営・編集方針　{base}/about/", f"記事別の案内　{base}/llms.txt",
+           f"比較実測の条件と入力・採点　{base}/lab/", "",
+           "## 業務自動化の点検表", "", f"{base}/pilot/",
+           f"空欄の表　{base}/static/ai-oni-checklist.csv", ""]
+    for number, title, check, action in pilot.ITEMS:
+        out += [f"元の記録 {number}　{title}", check, "対応例　" + action, ""]
+    out += ["## よくある質問", ""]
+    for faq in faqs_ja:
+        out += [faq["q"], faq["a"], ""]
+    for a in sorted(articles_ja, key=lambda row:row["date"], reverse=True):
+        out.extend(["---", "", "## " + a["title"], "", f"{base}/articles/{a['slug']}/",
+                    f"{a['evidence']}　{a['author']}　公開 {a['date']}　最終更新 {a['updated']}",
+                    "", a["excerpt"], "", a["plain"], ""])
+        if a["trial"]:
+            out += [f"入力・基準・回答全件　{base}/static/lab/{a['trial']}-results.json", ""]
+        q = a.get("practice")
+        if q:
+            out += ["確認問題　" + q["question"], "答え　" + q["choices"][q["correct"]], q["reason"], ""]
+        for url in dict.fromkeys(re.findall(r'<a href="(https://[^"]+)"', a["html"])):
+            out += ["参照先　" + url.replace("&amp;", "&")]
         out.append("")
-
-    # 実測すると、このファイルは 876,000字（約44万トークン）あり、
-    # 主要モデルのコンテキストには一度に収まらない（2026-08-01）。
-    # 内訳は解説記事(kaisetsu)が564,000字＝全体の72%で、サイトの主軸である
-    # 一次記録（自社でAIを動かした実践・実測）は182,000字しかない。
-    # 先頭から読むAIには、量の多い解説だけが届いて主軸が埋もれる。
-    #
-    # 記事は減らさない。順番を変えて、主軸を先に置く。
-    # 最後まで読めなかったAIにも、このサイト固有の内容が先に渡る。
-    PRIMARY = ("jissen", "aeo", "shippai", "shigoto")
-
-    def _ordered(arts: list[dict]) -> tuple[list[dict], list[dict]]:
-        first = [a for a in arts if a.get("category") in PRIMARY and not a.get("editorial")]
-        rest = [a for a in arts if a.get("category") not in PRIMARY or a.get("editorial")]
-        return first, rest
-
-    for lang_label, arts, prefix in (("日本語", articles_ja, ""),
-                                     ("English", articles_en, "en/")):
-        if not arts:
-            continue
-        first, rest = _ordered(arts)
-        for sub, group in ((f"自社の実践・実測記録 ({lang_label})", first),
-                           (f"外部の研究・調査の解説ほか ({lang_label})", rest)):
-            if not group:
-                continue
-            out += [f"## {sub}", ""]
-            if group is first:
-                out += ["株式会社TOEが自社の業務でAIを動かした一次記録と、"
-                        "AI検索での見え方を実際に測った結果。"
-                        "**このサイトにしか無い内容はここに集まっている。**", ""]
-            else:
-                out += ["外部で公開された研究・調査・事例を、中小企業向けに"
-                        "読み解いたもの。一次記録ではない。", ""]
-            for a in group:
-                out += [f"### {a['title']}", "",
-                        f"URL: {base}/{prefix}articles/{a['slug']}/", ""]
-                if a.get("excerpt"):
-                    out += [f"*{a['excerpt']}*", ""]
-                out += [a.get("plain", ""), "", "---", ""]
     return "\n".join(out)
 
 

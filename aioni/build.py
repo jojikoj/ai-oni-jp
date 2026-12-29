@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import business, config, indexnow, seo
+from . import business, config, field, indexnow, pilot, seo
 from .i18n import t as _t
 
 neon = None  # 新サイトは DB を使わない。記事の正本は content/articles/*.ja.md
@@ -462,7 +462,7 @@ def load_articles(lang: str) -> list[dict]:
             "order": int(meta.get("order", "100") or "100"),
             "chars": text_len,
             "read_min": max(1, round(text_len / 600)),
-            "html": _label_tables(html) if meta.get("author") == "AIの鬼編集部" else html,
+            "html": _label_tables(html),
         })
     # 公開予定日（front matter の date）が未来の記事は、その日が来るまで出さない。
     # プレイブックの「まとめて生成し、publishedAt で1日N本ずつ出す」運用。
@@ -475,6 +475,7 @@ def load_articles(lang: str) -> list[dict]:
     articles = [a for a in articles if not (a["date"] and a["date"] > today)]
 
     articles.sort(key=lambda a: (a["order"], a["date"]), reverse=False)
+    field.enrich(articles)
     return articles
 
 
@@ -498,9 +499,25 @@ def load_faq(lang: str) -> tuple[dict, list[dict]]:
 def article_plain_text(html: str) -> str:
     """記事HTMLから素のテキストを取り出す（llms-full.txt 用）。"""
     text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", html, flags=re.S)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = html_mod.unescape(text)
-    return re.sub(r"[ \t]+", " ", text).strip()
+    def table(match):
+        # 各セルが別の段落に分断されないよう、列名と1行ずつの値を保つ。
+        lines = []
+        for elem in re.findall(r"<tr\b[^>]*>(.*?)</tr>", match.group(), re.S):
+            cells = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", elem, re.S)
+            if not cells:
+                continue
+            values = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", c)).strip().replace("|", r"\|")
+                      for c in cells]
+            lines.append("| " + " | ".join(values) + " |")
+            if len(lines)==1:
+                lines.append("| " + " | ".join("---" for _ in cells) + " |")
+        return "\n" + "\n".join(lines) + "\n"
+    text = re.sub(r"<table\b[^>]*>.*?</table>", table, text, flags=re.S)
+    text = re.sub(r"<h([2-4])\b[^>]*>", lambda m: "\n"+"#"*(int(m[1])+1)+" ", text)
+    text = re.sub(r"<li\b[^>]*>", "- ", text)
+    text = re.sub(r"<br\s*/?>", "\n", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    return html_mod.unescape(re.sub(r"\n{3,}", "\n\n", text)).strip()
 
 
 def _clip(text: str, limit: int) -> str:
@@ -974,9 +991,8 @@ class Builder:
         """
         import hashlib
         h = hashlib.sha256()
-        for name in ("css/style.css", "js/main.js", "js/roi.js", "js/search.js", "js/contact-form.js"):
-            p = config.STATIC_DIR / name
-            if p.exists():
+        for pattern in ("css/*.css", "js/*.js"):
+            for p in sorted(config.STATIC_DIR.glob(pattern)):
                 h.update(p.read_bytes())
         return h.hexdigest()[:8]
 
@@ -1086,6 +1102,7 @@ class Builder:
             # 上書きする。それ以外はここで決めた共通の1枚を使う。
             "og_fallback_image": self.og_fallback_image,
             "share_image": None,
+            "share_size": field.dimensions("oni-identity.jpg"),
             # フィルタに出すソース。英語サイトには英語ソースのみ
             # （日本語ソースの記事は英語サイトに載せないため）。
             "news_sources": [
@@ -1149,7 +1166,11 @@ class Builder:
         observation = [a for a in newest if a.get("category") == "aeo"]
         naka = [a for a in newest if a.get("category") == "naka"]
         by_slug = {a["slug"]: a for a in articles}
-        ctx["by_slug"] = by_slug
+        trials = field.read_trials(by_slug)
+        topics = field.topic_index(newest)
+        recent = [a for a in newest if not a["trial"]][:3]
+        ctx.update(by_slug=by_slug, trials=trials, topics=topics, recent=recent,
+                   failures=[a for a in newest if a["category"] == "shippai" and a not in recent][:3])
         ctx.update(articles=newest, hero_copy=config.HERO_COPY,
                    hero_sub=config.HERO_SUB, hero_sub_sp=config.HERO_SUB_SP,
                    practice=practice, observation=observation, naka=naka,
@@ -1162,25 +1183,30 @@ class Builder:
         self._write_root(lang, self.env.get_template("home.html").render(**ctx))
 
         # --- 記事一覧 ---------------------------------------------------------
-        list_desc = "株式会社TOEが自社でAIを使った記録と、最新の公式発表をもとに編集部が作った練習問題を掲載しています。"
-        chunks = _paginate(newest, config.PAGE_SIZE)
-        for pno, chunk in enumerate(chunks, 1):
-            path = "articles/" if pno == 1 else f"articles/{pno}/"
-            depth = 1 if pno == 1 else 2
-            if pno > 1:
-                self.noindex_paths[lang].add(path)
-            ctx = self._ctx(lang, depth=depth, active="articles", path=path,
-                            noindex=pno > 1,
-                            page_description=list_desc if pno == 1 else f"{list_desc}（{pno}ページ目）")
-            ctx["page_title"] = None if pno == 1 else f"{_t('articles.title', lang)}（{pno}/{len(chunks)}ページ）"
-            ctx["articles"] = chunk
-            ctx["pagination"] = _pagination_ctx(pno, len(chunks))
-            ctx["jsonld"] = seo.build_jsonld(
-                self.base_url, lang, "articles",
-                trail=[(home_label, self._url_for(lang, "")),
-                       (_t("nav.articles", lang), self._url_for(lang, "articles/"))],
-                articles=chunk)
-            self._write(lang, path.rstrip("/"), self.env.get_template("articles.html").render(**ctx))
+        # 仕事と記事の種類を掛け合わせて絞り込む。一覧の全リンクはHTMLに残す。
+        list_desc = "見積・受注、事務・会議、製造・在庫、サイト・集客、業務の自動化から、AIの比較実測、失敗事例、練習問題を探せます。"
+        ctx = self._ctx(lang, depth=1, active="articles", path="articles/", page_description=list_desc)
+        ctx.update(articles=newest, topics=topics, category=None, pagination=None,
+                   evidence=list(dict.fromkeys(a["evidence"] for a in newest)))
+        ctx["jsonld"] = seo.build_jsonld(
+            self.base_url, lang, "articles",
+            trail=[(home_label, self._url_for(lang, "")),
+                   (_t("nav.articles", lang), self._url_for(lang, "articles/"))],
+            articles=newest)
+        self._write(lang, "articles", self.env.get_template("articles.html").render(**ctx))
+
+        ctx = self._ctx(lang, depth=1, active="lab", path="lab/", page_description=field.LAB_DESCRIPTION)
+        ctx.update(trials=trials, methods=field.METHODS, title=field.LAB_TITLE,
+                   count=sum(t["count"] for t in trials.values()))
+        ctx["jsonld"] = seo.build_jsonld(self.base_url, lang, "lab", trials=trials,
+            trail=[(home_label, self._url_for(lang, "")), ("実務テスト", self._url_for(lang, "lab/"))])
+        self._write(lang, "lab", self.env.get_template("lab.html").render(**ctx))
+
+        ctx = self._ctx(lang, depth=1, active="pilot", path="pilot/", page_description=pilot.DESCRIPTION)
+        ctx.update(groups=pilot.GROUPS, title=pilot.TITLE)
+        ctx["jsonld"] = seo.build_jsonld(self.base_url, lang, "pilot",
+            trail=[(home_label, self._url_for(lang, "")), ("業務自動化の点検表", self._url_for(lang, "pilot/"))])
+        self._write(lang, "pilot", self.env.get_template("pilot.html").render(**ctx))
 
         # --- コーナー ---------------------------------------------------------
         for cat in self.active_categories:
@@ -1188,7 +1214,8 @@ class Builder:
             path = f"{cat['id']}/"
             ctx = self._ctx(lang, depth=1, active=cat["id"], path=path,
                             page_description=cat["desc"])
-            ctx["articles"] = items
+            ctx.update(articles=items, topics=field.topic_index(items),
+                       evidence=list(dict.fromkeys(a["evidence"] for a in items)))
             ctx["category"] = cat
             heading, guides = config.CATEGORY_HUB.get(cat["id"], ("", []))
             ctx["guide_heading"] = heading
@@ -1211,6 +1238,7 @@ class Builder:
             ctx = self._ctx(lang, depth=2, active="articles", path=path,
                             page_description=a.get("meta_desc") or a.get("excerpt", ""))
             ctx["article"] = a
+            ctx["share_size"] = a["size"]
             if a.get("hero"):
                 ctx["share_image"] = (f"{self.base_url}/static/img/{a['hero']}"
                                       if a.get("hero_is_local") else a["hero"])
@@ -1250,10 +1278,13 @@ class Builder:
         ctx = self._ctx(lang, depth=1, active="search", path="search/", noindex=True,
                         page_description=_t("search.subtitle", lang))
         self.noindex_paths[lang].add("search/")
+        for a in articles:
+            text = article_plain_text(a["html"])
+            a["plain"] = text.replace("[CALCULATOR]", "再確認にかかる時間の計算機 " +
+                self._url_for(lang, f"articles/{a['slug']}/#recheck-calc"))
+        self.search_json = seo.build_search_index(lang, [], [], newest)
+        ctx["search_version"] = hashlib.sha256(self.search_json.encode()).hexdigest()[:12]
         self._write(lang, "search", self.env.get_template("search.html").render(**ctx))
-        config.STATIC_DIR.mkdir(parents=True, exist_ok=True)
-        (config.STATIC_DIR / f"search-{lang}.json").write_text(
-            seo.build_search_index(lang, [], [], articles), encoding="utf-8")
 
         ctx = self._ctx(lang, depth=1, active="roi", path="roi/",
                         page_description=config.ROI_DESCRIPTION)
@@ -1322,6 +1353,9 @@ class Builder:
         (config.DIST_DIR / "robots.txt").write_text(seo.build_robots(self.base_url), encoding="utf-8")
 
         articles_ja = self.articles_cache.get(config.DEFAULT_LANG) or load_articles(config.DEFAULT_LANG)
+        pilot.export_sheet(dest / "ai-oni-checklist.csv")
+        field.export_trials(field.read_trials({a["slug"]:a for a in articles_ja}), dest / "lab")
+        (dest / "search-ja.json").write_text(self.search_json, encoding="utf-8")
         sitemap_paths = {l: [p for p in paths if p not in self.noindex_paths.get(l, set())]
                          for l, paths in self.paths_by_lang.items()}
         # lastmod は記事の実際の更新日。一覧・トップは「いちばん新しい記事の日」にする
@@ -1329,7 +1363,10 @@ class Builder:
         art_lastmod = {f"articles/{a['slug']}/": (a.get("updated") or a["date"])
                        for a in articles_ja if a.get("date")}
         newest_date = max(art_lastmod.values(), default=self.now.date().isoformat())
-        art_lastmod["roi/"] = "2026-12-14"
+        # 固定ページは内容を更新した日を使う。日次の新しい記事には連動させない。
+        art_lastmod.update({"roi/": "2026-12-29", "contact/": "2026-12-29",
+                            "lab/": "2026-12-29", "pilot/": "2026-12-29", "about/": "2026-12-29",
+                            "faq/": "2026-12-29", "check/": "2026-12-29"})
         for l, paths in sitemap_paths.items():
             for p in paths:
                 if p not in art_lastmod:
@@ -1338,15 +1375,24 @@ class Builder:
                     art_lastmod[p] = max(cat_dates) if cat_dates else newest_date
         (config.DIST_DIR / "sitemap.xml").write_text(
             seo.build_sitemap(self.base_url, sitemap_paths, self.now, art_lastmod), encoding="utf-8")
-        (config.DIST_DIR / indexnow.key_filename()).write_text(indexnow.KEY, encoding="utf-8")
+        if indexnow.KEY:
+            (config.DIST_DIR / indexnow.key_filename()).write_text(indexnow.KEY, encoding="utf-8")
 
-        for a in articles_ja:
-            a["plain"] = article_plain_text(a.get("html", ""))
         (config.DIST_DIR / "llms.txt").write_text(
             seo.build_llms_txt(self.base_url, articles_ja, []), encoding="utf-8")
         (config.DIST_DIR / "llms-full.txt").write_text(
             seo.build_llms_full(self.base_url, articles_ja, [], load_faq("ja")[1], []),
             encoding="utf-8")
+
+        # 検索の回答に実在した誤リンクだけを救済。正規URLのみを索引に含める。
+        for alias, slug in config.REDIRECTS.items():
+            target = next((a for a in articles_ja if a["slug"] == slug), None)
+            if not target:
+                continue
+            path = config.DIST_DIR / alias
+            path.mkdir(parents=True, exist_ok=True)
+            (path / "index.html").write_text(self.env.from_string(_MOVE).render(
+                url=f"{self.base_url}/articles/{slug}/", path=f"/articles/{slug}/", title=target["title"]), encoding="utf-8")
 
         # 404（任意の深さのURLで返るので、読み込み・リンクはサイト絶対パス）
         ctx = self._ctx(config.DEFAULT_LANG, depth=0, active="", path="404", noindex=True)
@@ -1354,7 +1400,7 @@ class Builder:
         (config.DIST_DIR / "404.html").write_text(
             self.env.from_string(_FOUR04_TPL).render(**ctx), encoding="utf-8")
         print(f"  extras: static/, robots.txt, sitemap.xml({sum(len(v) for v in sitemap_paths.values())}URL), "
-              f"llms.txt, llms-full.txt, 404.html, indexnow-key, CNAME({config.SITE_DOMAIN})")
+              f"llms.txt, llms-full.txt, 404.html, CNAME({config.SITE_DOMAIN})")
 
     def run(self) -> None:
         print(f"=== AIの鬼 (ai-oni.jp) build @ {self.build_time} ===")
@@ -1367,6 +1413,13 @@ class Builder:
         print(f"=== done → {config.DIST_DIR} ===")
 
 
+_MOVE = """<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · AIの鬼</title><link rel="canonical" href="{{ url }}">
+<meta http-equiv="refresh" content="0;url={{ path }}"></head>
+<body><p>記事を開きます。<a href="{{ path }}">{{ title }}</a></p></body></html>"""
+
+
 _FOUR04_TPL = """{% extends "base.html" %}
 {% block title %}ページが見つかりません{% endblock %}
 {% block content %}
@@ -1375,8 +1428,13 @@ _FOUR04_TPL = """{% extends "base.html" %}
     <h1 style="font-size:clamp(2rem,7vw,3rem);margin:0 0 .5em">
       お探しのページは見つかりませんでした</h1>
     <p class="page-sub">URLが変わったか、掲載を終えた可能性があります。下から探せます。</p>
+    <form class="side-search" action="/search/" method="get" role="search">
+      <input name="q" type="search" placeholder="記事のキーワードを入力" aria-label="キーワード">
+      <button type="submit">検索</button>
+    </form>
     <ul style="line-height:2.2;margin:1.5em 0">
-      <li><a href="/articles/">記事一覧</a> — 株式会社TOEが自社でAIを動かした記録</li>
+      <li><a href="/articles/">記事一覧</a> — 仕事別の事例と練習問題</li>
+      <li><a href="/lab/">実務テスト</a> — 40問で手元のAIを試す</li>
       <li><a href="/search/">サイト内検索</a> — キーワードで探す</li>
       <li><a href="/about/">運営者について</a> — 誰が、どうやって書いているか</li>
     </ul>

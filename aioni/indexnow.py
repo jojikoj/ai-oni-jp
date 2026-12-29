@@ -1,17 +1,8 @@
 """IndexNow — 検索エンジンにURL更新を直接通知する。
 
-Bing / Yandex / Naver / Seznam が対応するオープンプロトコル。
-**Webmaster Tools のアカウントもログインも不要**で、
-サイトに鍵ファイルを置いておけば URL 一覧を POST するだけでよい。
-
-ChatGPT のウェブ検索は Bing のインデックスを利用しているため、
-ここへ通知しておくことは AI検索対策（AEO）としても効く。
-
-仕組み:
-  1. 任意の鍵（16進32文字）を決める
-  2. https://<host>/<key>.txt に鍵と同じ文字列を置く
-  3. api.indexnow.org に host / key / urlList を POST する
-  4. 検索エンジンが鍵ファイルを取得して所有者確認し、URLを取り込む
+通知はURLの変更を伝える手段。受理はインデックス登録やAIによる引用を意味しない。
+本番のビルドと通知に同じ INDEXNOW_KEY を渡す。公開したキーの内容を確認し、
+サイトマップの更新日が前回と違うページだけをまとめて知らせる。
 
 実行:
     python3 -m aioni.indexnow          # 前回から更新のあったURLだけ送信
@@ -21,6 +12,8 @@ ChatGPT のウェブ検索は Bing のインデックスを利用しているた
 from __future__ import annotations
 
 import json
+import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -28,15 +21,18 @@ import xml.etree.ElementTree as ET
 
 from . import config
 
-# このサイト固有の鍵。static/<KEY>.txt として配信される。
-# 変更したら鍵ファイルも作り直すこと（不一致だと検索エンジンに拒否される）。
-KEY = "1f8920ec39fdc109bd18a6ba0520ebea"
+# 正規の公開場所だけに確認用ファイルを生成し、公開リポジトリやログに値を残さない。
+KEY = os.environ.get("INDEXNOW_KEY", "").strip()
+if KEY and not re.fullmatch(r"[a-zA-Z0-9-]{8,128}", KEY):
+    raise ValueError("INDEXNOW_KEY の形式が不正です")
 
 ENDPOINT = "https://api.indexnow.org/indexnow"
 _SM_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 
 
 def key_filename() -> str:
+    if not KEY:
+        raise ValueError("INDEXNOW_KEY が未設定です")
     return f"{KEY}.txt"
 
 
@@ -122,12 +118,26 @@ def submit(urls: list[str], host: str | None = None,
     host = host or config.SITE_DOMAIN
     if not urls:
         return False, "送信するURLがありません"
+    if not KEY:
+        return False, "INDEXNOW_KEY が未設定です"
+    if host != config.SITE_DOMAIN or not all(url.startswith(f"{scheme}://{host}/") for url in urls):
+        return False, "対象外のホストが含まれています"
+    # 所有確認ファイルが公開済みか、送信前に確認。値やファイル名はログに出さない。
+    location = f"https://{host}/{key_filename()}"
+    try:
+        with urllib.request.urlopen(location, timeout=15) as resp:
+            if resp.geturl() != location or resp.read(256).strip() != KEY.encode("ascii"):
+                return False, "公開中の確認ファイルが一致しません"
+    except urllib.error.HTTPError as e:
+        return False, f"確認ファイル HTTP {e.code}"
+    except (OSError, ValueError) as e:
+        return False, f"確認ファイルを取得できません（{type(e).__name__}）"
+    print("  所有確認ファイル: 公開先で一致")
     # 1リクエストあたり最大10,000件
     urls = urls[:10000]
     payload = {
         "host": host,
         "key": KEY,
-        "keyLocation": f"{scheme}://{host}/{key_filename()}",
         "urlList": urls,
     }
     data = json.dumps(payload).encode("utf-8")
@@ -140,15 +150,19 @@ def submit(urls: list[str], host: str | None = None,
         with urllib.request.urlopen(req, timeout=30) as resp:
             code = resp.status
     except urllib.error.HTTPError as e:
-        # 4xx でも意味のあるコードが返る
-        body = e.read().decode("utf-8", "ignore")[:200]
-        return False, f"HTTP {e.code}: {body or e.reason}"
+        try:
+            code = json.loads(e.read()).get("errorCode", "")
+        except (ValueError, AttributeError):
+            code = ""
+        detail = code if isinstance(code, str) and re.fullmatch("[A-Za-z]{1,64}", code) else e.reason
+        return False, f"HTTP {e.code}: {detail}"
     except Exception as e:
         return False, f"{type(e).__name__}: {e}"
 
-    # 200/202 が受理。422 は鍵の不一致など
+    # 202 は受付後の確認待ち。いずれも検索登録の完了ではない。
     if code in (200, 202):
-        return True, f"HTTP {code}: {len(urls)}件を受理"
+        status = "受付・確認待ち" if code == 202 else "受理"
+        return True, f"HTTP {code}: {len(urls)}件を{status}"
     return False, f"HTTP {code}"
 
 
@@ -167,8 +181,7 @@ def main() -> int:
     if scheme == "http":
         urls = [u.replace("https://", "http://") for u in urls]
 
-    print(f"IndexNow: host={config.SITE_DOMAIN} key={KEY}")
-    print(f"  鍵ファイル: {scheme}://{config.SITE_DOMAIN}/{key_filename()}")
+    print(f"IndexNow: host={config.SITE_DOMAIN}")
     print(f"  送信対象: {len(urls)}件 / sitemap {len(entries)}件（{reason}）")
     if not urls:
         print("  更新なし。送信しません。")

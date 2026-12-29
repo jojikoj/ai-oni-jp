@@ -21,7 +21,8 @@
               title="{{ t('contact.title') }}" loading="lazy">読み込んでいます…</iframe>
     </div>
     {% else %}
-    <form id="inquiry-form" class="inquiry-form" novalidate>
+    <noscript><p>送信にはJavaScriptが必要です。お使いのブラウザで有効にしてから、このページを開き直してください。</p></noscript>
+    <form id="inquiry-form" class="inquiry-form" method="post" novalidate>
       <div class="field">
         <label for="f-kind">{{ t('form.kind') }} <span class="req">*</span></label>
         <select id="f-kind" name="kind" required>
@@ -69,8 +70,8 @@
       </div>
 
       <div class="form-foot">
-        <button type="submit" class="btn btn-primary">{{ t('form.submit') }}</button>
-        <p class="form-status" id="form-status"></p>
+        <button type="submit" disabled class="btn btn-primary">{{ t('form.submit') }}</button>
+        <p class="form-status" role="status" id="form-status"></p>
       </div>
       <p class="contact-note">{{ t('form.privacy') }}</p>
     </form>
@@ -105,20 +106,29 @@
                 sub:  "現在の業務と規模をお書きください。"
                     + "売り込みはしません。" }
     };
+    map.agent = {kind:"AIエージェント開発のご相談", head:"AIエージェント開発のご相談",
+      sub:"任せたい仕事、月の件数、人が確かめる箇所を分かる範囲でお知らせください。"};
+    map.web = {kind:"ホームページ制作のご相談", head:"ホームページ制作のご相談",
+      sub:"新規制作やリニューアルの目的と、現在のサイトがあればURLをお知らせください。"};
+    map.correction = {kind:"取材・情報提供", head:"記事の訂正・情報提供",
+      sub:"該当する記事のURL、訂正が必要な箇所、確認できる資料があればそのURLをお知らせください。"};
     var qs = new URLSearchParams(location.search);
     var svc = qs.get("service");
 
     /* AI可視性チェッカー(/check/・トップ)で実測した人は、
-       ?company=<測った社名>&lv=<判定> を持って来る。
+       ?lv=<判定>#company=<測った社名> を持って来る。
        社名を打ち直させると、いちばん熱いところで離脱する。
        受け取る側も「どの会社が、どの判定で相談に来たか」が最初から分かる。 */
-    var company = qs.get("company") || "";
+    var company = new URLSearchParams(location.hash.slice(1)).get("company") || qs.get("company") || "";
+    if (company && location.hash.startsWith("#company=")) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
     var lv = qs.get("lv");
     var LV = {
-      "0": "同名他社と区別されていない",
-      "1": "AIに認識されていない",
-      "2": "第三者の情報だけで語られている",
-      "3": "公式サイトが根拠になっている"
+      "0": "同名の会社を区別できず",
+      "1": "情報不足",
+      "2": "公式情報を確認できず",
+      "3": "公式サイトの候補あり"
     };
     if (company) {
       var fc = document.getElementById("f-company");
@@ -135,7 +145,7 @@
       }
     }
 
-    var m = map[svc];
+    var m = Object.prototype.hasOwnProperty.call(map,svc) && map[svc];
     if (!m) return;
     /* 実測してから来た人は「相談」ではなく「レポートの依頼」に用件が固まっている。
        見出しをそこに合わせる。 */

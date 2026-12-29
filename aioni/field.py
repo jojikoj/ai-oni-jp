@@ -1,0 +1,173 @@
+"""仕事別の索引、読者が試せる実測資料、比較結果の集計。"""
+from __future__ import annotations
+
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+import re
+
+from . import config
+
+
+def dimensions(name: str) -> tuple[int, int] | None:
+    """OGPと本文に元の縦横比を入れる。JPEG/PNGの先頭だけを読む。"""
+    if not name or name.startswith("http"):
+        return None
+    path = config.STATIC_DIR / "img" / name
+    if not path.is_file():
+        return None
+    with path.open("rb") as src:
+        head = src.read(24)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+        if head[:2] != b"\xff\xd8":
+            return None
+        src.seek(2)
+        while (block := src.read(4)) and len(block) == 4 and block[0] == 255:
+            if block[1] in (192, 193, 194, 195):
+                size = src.read(5)
+                return int.from_bytes(size[3:5], "big"), int.from_bytes(size[1:3], "big")
+            length = int.from_bytes(block[2:4], "big")
+            if length < 2:
+                break
+            src.seek(length - 2, 1)
+    return None
+
+
+
+TOPICS = {
+    "sales": "見積・受注",
+    "office": "事務・会議",
+    "factory": "製造・在庫",
+    "web": "サイト・集客",
+    "work": "業務の自動化",
+}
+LAB_TITLE = "生成AIの実務テスト40問｜受注・単価・議事録を自分のAIで採点"
+LAB_DESCRIPTION = ("訂正メール16問、価格改定12問、議事録12問を無料で試せます。"
+                   "指示文と架空の入力例をコピーして、AIが返した答えをブラウザ内で照合。"
+                   "判定理由と、Claude・Geminiに各3回ずつ尋ねた全回答も公開します。")
+TRIALS = {
+    "price": "ai-price-change-rounding",
+    "order": "ai-order-change-mails",
+    "meeting": "ai-meeting-decisions",
+}
+MODELS = {"claude": "Claude Opus 5.6", "gemini": "Gemini Hydrogen（High）"}
+METHODS = {"short": "基本の指示", "rules": "業務ルール付き"}
+DETAILS = {
+    # 複数の職種に関係する記事は両方の入口に置き、URLはひとつのままにする。
+    "ai-check-after-domain-move": ("web work", "移転後の診断エラー", "AI検索チェック AI診断 ホームページ 移転 ドメイン 送信 403"),
+    "ai-price-change-rounding": ("sales office", "価格改定の端数処理", "単価 値上げ 見積もり 受注 丸め 出荷日"),
+    "ai-order-change-mails": ("sales office", "訂正メールの注文数", "受注 発注 メール 見積もり 分納 取り消し"),
+    "ai-meeting-decisions": ("office work", "議事録の決定事項", "会議 議事録 要約 承認 保留"),
+    "jissen-mitsumori-agent": ("sales factory", "見積依頼の仕分け", "見積もり 見積り メール 仕分け 回答 チタン 板金 AIエージェント"),
+    "dot-invoice-difference": ("sales office", "請求書の差額", "見積もり 見積り 照合 検算 経理 突き合わせ"),
+    "ai-inspection-recheck-time": ("factory", "外観検査の人手", "費用対効果 製造業 検査 誤報 損益分岐点 人件費 計算機"),
+    "hermes-stock-check": ("factory office work", "補充の判断", "在庫管理 発注 エージェント 定期実行"),
+    "deepseek-drawer-handle-search": ("factory", "交換部品の選定", "画像検索 部品 調達 取手 ピッチ"),
+    "chatgpt-mac-chart-check": ("office", "グラフの検算", "グラフ 集計 Excel 棒グラフ チャットGPT"),
+    "astra-video-error-log": ("web office", "不具合の報告", "フォーム 動画 エラー チャットGPT"),
+    "devin-reject-file-edits": ("web work", "修正の取り消し", "原稿 編集 変更 差分 比較"),
+    "ad-results-per-cost-not-timing": ("web", "広告の費用対効果", "申込 広告 営業 集客 CPA 提案書"),
+    "sns-crosspost-only-one-published": ("web work", "SNS投稿の確認", "広報 自動投稿 予約投稿"),
+    "php-emergency-closed-wrong-way": ("web work", "サイトの緊急停止", "WordPress ホームページ 保守 停止"),
+    "toe-ctr-zero-clicks": ("web", "検索順位とクリック", "SEO サーチコンソール アクセス解析 表示回数"),
+    "toe-fix-worked-70percent": ("web work", "修正漏れの発見", "SEO 説明文 AI記事 要約"),
+    "toe-own-visibility-10": ("web", "AI検索での同名混同", "AEO AI検索対策 引用 社名 自社 診断"),
+    "ai-failure-cases-own": ("work office", "失敗例の点検", "生成AI 導入 失敗事例 事務 自動化"),
+    "batch-414-failure": ("work", "一括処理の失敗", "Claude 一括処理 バッチ エラー 失敗事例 クロード"),
+    "toe-handoff-board": ("work office", "作業の引き継ぎ", "引継ぎ 引き継ぎ クロード コード 端末 共有"),
+    "ai-left-windows-open": ("work", "残った画面の確認", "AIエージェント ブラウザ 自動操作 後片付け"),
+    "monitoring-old-browser": ("work web", "自動点検の見直し", "ブラウザ 通知 監視 エラー"),
+}
+# 事例や検証で単位と母数を落とさない。今後の日次記事には原稿の題名を使う。
+def enrich(articles: list[dict]) -> None:
+    prompts = json.loads((config.CONTENT_DIR / "practice.json").read_text(encoding="utf-8"))
+    keys = {slug: key for key, slug in TRIALS.items()}
+    for a in articles:
+        slug = a["slug"]
+        grouped, short, aliases = DETAILS.get(slug, ("", a["title"], ""))
+        if not grouped:
+            text = a["title"] + a["excerpt"]
+            tags = {"sales": "見積|受注|請求", "office": "会議|事務|集計|経理|グラフ|メール",
+                    "factory": "製造|検査|在庫|部品|工場", "web": "サイト|集客|検索|広告|SNS"}
+            grouped = " ".join(k for k, pat in tags.items() if re.search(pat, text)) or "work"
+        topics = grouped.split()
+        if slug in keys:
+            evidence = "比較実測"
+        elif slug == "ai-inspection-recheck-time":
+            evidence = "試算例"
+        elif slug == "ai-check-after-domain-move":
+            evidence = "失敗事例"
+        elif a["editorial"]:
+            evidence = "練習問題"
+        elif slug == "jissen-mitsumori-agent":
+            evidence = "模擬実験"
+        elif a["category"] == "naka":
+            evidence = "自社調査"
+        elif a["category"] == "shippai":
+            evidence = "失敗事例"
+        else:
+            evidence = "実践記録"
+        a.update(size=dimensions(a["hero"]), trial=keys.get(slug), evidence=evidence, topics=topics,
+                 subject=TOPICS[topics[0]], short=short,
+                 keywords=" ".join(TOPICS[k] for k in topics) + " " + aliases,
+                 practice=prompts.get(slug))
+        if a["practice"]:
+            p = a["practice"]
+            if p["correct"] not in range(len(p["choices"])) or not p["reason"]:
+                raise ValueError(slug + ": 確認問題の正答か理由が不正です")
+        # 既存の見出しIDは維持する。旧版の斜体・リンクは目次に複製しない。
+        from html import unescape
+        a["toc"] = [(anchor, unescape(re.sub("<[^>]*>", "", label)).strip())
+                    for anchor, label in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', a["html"], re.S)]
+
+
+def topic_index(articles: list[dict]) -> list[dict]:
+    counts = Counter(topic for a in articles for topic in a["topics"])
+    return [dict(id=k, name=v, count=counts[k]) for k, v in TOPICS.items() if counts[k]]
+
+
+def read_trials(by_slug: dict[str,dict]) -> dict[str,dict]:
+    result = {}
+    for key, slug in TRIALS.items():
+        if slug not in by_slug:
+            continue
+        src = config.CONTENT_DIR / "experiments" / (key + ".json")
+        data = json.loads(src.read_text(encoding="utf-8"))
+        cases = data["cases"]
+        answers = {item["id"]: item["answer"] for item in cases}
+        assert len(cases) == len(answers) and data["id"] == key
+        assert all(item["input"] in data[mode + "_text"] for item in cases for mode in METHODS)
+        count = len(cases)
+        summary = []
+        assert len(data["runs"]) == 12
+        for ai,name in MODELS.items():
+            for mode,method in METHODS.items():
+                trials = [run for run in data["runs"] if run["ai"] == ai and run["mode"] == mode]
+                assert sorted(row["n"] for row in trials) == [1,2,3]
+                for row in trials:
+                    assert set(row["out"]) == set(answers)
+                scores = [sum(row["out"][i] == correct for i,correct in answers.items())
+                          for row in trials]
+                summary.append(dict(name=name, method=method, scores=scores))
+        result[key] = dict(data=data, article=by_slug[slug], count=count, summary=summary)
+    return result
+
+
+def export_trials(trials: dict, folder: Path):
+    """公開用に記録した回答の値から、検算用のCSVとプレーンテキストを生成する。"""
+    folder.mkdir(exist_ok=True, parents=True)
+    for key, trial in trials.items():
+        data = trial["data"]
+        (folder / f"{key}-results.json").write_text(
+            json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        for mode in METHODS:
+            (folder / f"{key}-{mode}.txt").write_text(data[mode + "_text"] + "\n", encoding="utf-8")
+        labels = [f'{MODELS[r["ai"]]}／{METHODS[r["mode"]]}／{r["n"]}回目' for r in data["runs"]]
+        with (folder / f"{key}-answers.csv").open("w", encoding="utf-8-sig", newline="") as dst:
+            writer = csv.writer(dst)
+            writer.writerow(["番号", "架空の入力", "基準の答え", "判定理由", *labels])
+            for case in data["cases"]:
+                writer.writerow([case["id"],case["input"],case["answer"],case["why"],
+                                 *(row["out"][case["id"]] for row in data["runs"])])

@@ -5,8 +5,7 @@
  *
  *   1. FORM_ENDPOINT が設定されていれば、そこへ非同期POSTする
  *      （Web3Forms / Formspree などのフォームサービスを想定）
- *   2. 未設定なら、入力内容を整形してメーラーを開く
- *      （確実に動くフォールバック。宛先・件名・本文が入力済みになる）
+ *   2. 未設定なら送信できないことを表示する
  */
 (function () {
   "use strict";
@@ -116,11 +115,18 @@
       return;
     }
 
+    var send = form.querySelector('button[type="submit"]');
+    if (send.disabled) return;
+    if (val("hp")) {
+      setStatus(cfg.strings.failed, "error");
+      return;
+    }
     var subject = "[AIの鬼] " + val("kind");
     var body = buildBody();
 
     // --- 経路1: 受信プログラムへ直接POST ---
     if (cfg.endpoint) {
+      send.disabled = true;
       setStatus(cfg.strings.sending, "sending");
       // 共通GAS（コンテンツ部）の仕様に合わせる。
       // site でメディアを判別し、type で申込種別を決める。
@@ -159,7 +165,10 @@
             headers: { "Content-Type": "application/json", Accept: "application/json" } };
 
       fetch(cfg.endpoint, opts)
-        .then(function (r) { return r.json().catch(function () { return { success: r.ok }; }); })
+        .then(function (r) {
+          if (!r.ok) throw new Error("Submission failed");
+          return r.json();
+        })
         .then(function (j) {
           // FormSubmit は success を文字列で返すため両方を見る
           // GASは {ok:true}、FormSubmitは {success:"true"} を返す
@@ -172,7 +181,8 @@
             setStatus(j.error || cfg.strings.failed, "error");
           }
         })
-        .catch(function () { setStatus(cfg.strings.failed, "error"); });
+        .catch(function () { setStatus(cfg.strings.failed, "error"); })
+        .finally(function () { send.disabled = false; });
       return;
     }
 
@@ -183,9 +193,9 @@
   });
 
   // URLの ?kind= で用件を初期選択する（各所のCTAから遷移する用）
-  var m = location.search.match(/[?&]kind=([^&]*)/);
-  if (m) {
-    var want = decodeURIComponent(m[1].replace(/\+/g, " "));
+  form.querySelector('button[type="submit"]').disabled = false;
+  var want = new URLSearchParams(location.search).get("kind");
+  if (want) {
     var sel = form.elements["kind"];
     if (sel) {
       for (var i = 0; i < sel.options.length; i++) {
