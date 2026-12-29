@@ -189,7 +189,7 @@
   document.addEventListener('click',event => {
     const link = event.target.closest('a[href]');
     if (!link || link.origin !== location.origin || !window.gtag) return;
-    const area = link.closest('.topic-strip,.hub-list,.article-related,.article-body,.roi-summary,.recent,.front-trials,.lab,.lead-test');
+    const area = link.closest('.topic-strip,.hub-list,.article-related,.article-body,.roi-summary,.recent,.front-trials,.lab,.lead-test,.comparison');
     if (area) window.gtag('event','reading_path',{placement:area.classList[0],destination:link.pathname});
   });
 })();

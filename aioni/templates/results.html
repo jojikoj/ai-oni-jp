@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block og_title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="field-wrap comparison">
+  <nav class="reading-path" aria-label="パンくず">
+    <a href="{{ home_url }}">ホーム</a><span aria-hidden="true">/</span>
+    <a href="{{ rel }}lab/">実務テスト</a><span aria-hidden="true">/</span><span aria-current="page">56問の回答比較</span>
+  </nav>
+  <header class="compare-heading">
+    <p class="micro">比較実測　／　2026.12.29</p>
+    <h1><span>56問のうち、</span><wbr>答えが分かれたのは<em>3問。</em></h1>
+    <p>ClaudeとGeminiに架空の事務作業を頼み、指示の内容や表の渡し方を変えました。<br class="wide-results">残る53問は、12回とも編集部の基準どおりでした。</p>
+    <p class="run-note">2つのAI × 2条件 × 各3回。<a href="#dataset">検証条件と全{{ board.decisions }}件のデータ ↓</a></p>
+  </header>
+  <nav class="shortcut-cases" aria-label="答えが分かれた3問">
+    {% for code, text in board.featured.items() %}
+    <a href="#{{ code }}" data-select="{{ code }}"><b>{{ code }}</b><span>{{ text[0] }}</span><i aria-hidden="true">→</i></a>
+    {% endfor %}
+  </nav>
+  <div class="compare-grid">
+    <details class="choose-question" id="questions">
+      <summary>全56問から探す</summary>
+      <div class="choice-tools" data-enhance>
+        <label for="find-item" class="compare-vh">問題番号や業務のキーワードで探す</label>
+        <input id="find-item" type="search" placeholder="例　分納、D12、再送、保留" maxlength="64" autocomplete="off" spellcheck="false">
+        <div>
+          <label class="compare-vh" for="pick-topic">仕事で絞り込む</label>
+          <select id="pick-topic">
+            <option value="">すべての仕事</option>
+            {% for k,label in board.labels.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select>
+          <label for="split-cases"><input id="split-cases" type="checkbox">差ありのみ</label>
+        </div>
+        <div><span role="status" id="found-count">56問を表示</span><button type="button" id="reset-find">絞り込みを解除</button></div>
+      </div>
+      <nav class="case-list" aria-label="問題を選ぶ">
+        {% for q in board.rows %}
+        <a href="#{{ q.code }}" data-select="{{ q.code }}" data-work="{{ q.key }}" data-miss="{{ q.miss }}">
+          <span class="case-no">{{ q.code }}</span>
+          <span><small>{{ q.label }}{% if q.miss %}　<b>差あり</b>{% endif %}</small>{{ q.featured[0] if q.featured else q.case.input }}</span>
+        </a>
+        {% endfor %}
+        <p id="no-choice" hidden>該当する問題はありません。言葉を短くするか、絞り込みを解除してください。</p>
+      </nav>
+    </details>
+    <div class="result-panels">
+      {% for q in board.rows %}
+      {% set trial = trials[q.key] %}
+      <article class="case-sheet" id="{{ q.code }}" aria-labelledby="title-{{ q.code }}" tabindex="-1">
+        <div class="id-row">
+          <p><b>{{ q.code }}</b>{{ q.label }}</p>
+          <a class="back-question" href="#questions">別の問題を選ぶ ↑</a>
+          <button class="copy-case" type="button" data-copy-id hidden>{{ q.code }}のリンクをコピー</button>
+        </div>
+        <h2 id="title-{{ q.code }}">{% if q.featured %}{{ q.featured[1] }}{% elif q.key == 'invoice' %}この請求書と一致する登録はある？{% elif q.key == 'order' %}注文数は最終的にいくつ？{% elif q.key == 'meeting' %}会議で決まった？　保留？　見送り？{% else %}出荷日の単価で合計を出せる？{% endif %}</h2>
+        <div class="compare-input">
+          {% if q.code == 'D12' %}
+          <div class="invoice-pair">
+            <p><span>台帳 L16</span><span>V710</span><code>L<em>O</em>-74</code><span>38,500円</span></p>
+            <p><span>受領 D12</span><span>V710</span><code>L<em>0</em>-74</code><span>38,500円</span></p>
+          </div>
+          {% elif q.key == "invoice" %}
+          <p><small>受領分　取引先 ｜ 請求番号 ｜ 金額（円）</small><code>{{ q.case.input }}</code></p>
+          {% else %}<p>{{ q.case.input }}</p>{% endif %}
+          <p class="expected"><span>基準の答え</span><strong>{{ q.expected }}</strong><span>{{ q.case.why }}</span></p>
+        </div>
+        <div class="answer-summary">
+          <h3>2つのAIの回答</h3>
+          <span{% if q.miss %} class="split-value"{% endif %}>{{ '基準と異なる回答　' ~ q.miss ~ ' / 12件' if q.miss else '12件すべて基準どおり' }}</span>
+        </div>
+        <table class="answer-grid">
+          <caption class="compare-vh">{{ q.code }}の回答。各AIに2条件で3回ずつ依頼</caption>
+          <thead><tr><th scope="col">AIと条件</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th></tr></thead>
+          <tbody>
+            {% for group in q.cells|batch(3) %}
+            <tr>
+              <th scope="row"><span>{{ 'Claude' if group[0].ai == 'claude' else 'Gemini' }}</span><small>{{ group[0].method }}</small></th>
+              {% for c in group %}
+              <td data-run="{{ c.ai }}-{{ c.mode }}-{{ c.n }}"{% if not c.match %} class="different"{% endif %}>{% if not c.match %}<span class="compare-vh">基準と異なる回答　</span>{% endif %}{{ c.text }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if q.featured %}
+        <p class="case-note">{{ q.featured[2] }}{% if q.code == 'D12' %}<a href="{{ rel }}lab/#trace">判定が合っていても、番号を2行とも誤った追試を確認する →</a>{% endif %}</p>
+        {% endif %}
+        <details class="case-rules">
+          <summary>{{ '台帳と照合ルールを確かめる' if q.key == 'invoice' else '前提と業務ルールを確かめる' }}</summary>
+          <p>{{ trial.data.task }}</p>
+          {% if q.key != 'invoice' %}<h3>業務ルール付きで加えた条件</h3>{% endif %}
+          <p>{{ trial.data.rules }}</p>
+          {% if q.key == 'invoice' %}<a href="{{ asset }}static/lab/ledger.png">照合した台帳と受領一覧を見る（PNG）</a>{% endif %}
+          <div>{% for k,name in trial.methods.items() %}<a href="{{ asset }}static/lab/{{ q.key }}-{{ k }}.txt">{{ name }}の指示全文（TXT）</a>{% endfor %}</div>
+        </details>
+        <div class="case-use">
+          <a class="action" href="{{ rel }}lab/#{{ q.key }}">自分のAIで{{ trial.count }}問を試す →</a>
+          <a class="arrow-link" href="{{ rel }}articles/{{ trial.article.slug }}/">この課題の記事を読む →</a>
+        </div>
+        <div class="case-step" data-enhance>
+          <button type="button" data-go="-1">← 前の問題</button>
+          <button class="copy-compact" type="button" data-copy-id hidden>リンクをコピー</button>
+          <button type="button" data-go="1">次の問題 →</button>
+        </div>
+      </article>
+      {% endfor %}
+      <div id="compare-blank" hidden>条件に合う問題がありません。<button type="button" id="view-all">56問に戻す</button></div>
+    </div>
+  </div>
+  <section class="compare-method" id="dataset">
+    <p class="micro">AIの鬼編集部　実務テストの記録</p>
+    <h2>検証条件と全{{ board.decisions }}件のデータ</h2>
+    <p>2026年12月29日、価格改定12問、請求書16問、受注メール16問、議事録12問を用意しました。入力はすべて架空です。編集部が事前に各行の答えと判断基準を決め、Claude Opus 5.6とGemini Hydrogen（High）に、各課題の全問をまとめて新しい会話で渡しました。</p>
+    <p>価格改定・受注メール・議事録は基本の指示と業務ルール付き、請求書は同じ表を文字と画像で比べました。条件ごとに3回ずつ、全48回です。</p>
+    <p><strong>同じ56問を繰り返した結果です。</strong>基準と異なる回答{{ board.differences }}件のうち12件は、基本の指示で単価の入力ルールを伝えなかった2問に集中しました。残りの1件は請求書を画像で渡したときです。この結果から実務の誤りの頻度やAIの優劣は判断できません。請求番号の転記も調べた<a href="{{ rel }}lab/#trace">追試6回</a>は別集計です。</p>
+    <div class="case-use downloads">
+      <a class="action" download href="{{ asset }}static/lab/{{ board.csv }}">全672件を保存（CSV）</a>
+      <a class="quiet" download href="{{ asset }}static/lab/{{ board.archive }}">問題・指示・回答をまとめて保存（ZIP）</a>
+    </div>
+    <p>CSVは1行につき1件の判定です。ZIPにはCSVのほか、指示文、元の表、判断理由と全回答を収録しました。<a href="{{ rel }}lab/#method">試験方法の詳細</a>もご覧ください。</p>
+  </section>
+  <a class="arrow-link" href="{{ rel }}pilot/">自分の業務で、どこを人が確認するか決める →</a>
+</div>
+{% endblock %}

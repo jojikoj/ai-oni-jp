@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from . import config, field, pilot
+from . import config, field, pilot, results
 
 
 # =====================================================================
@@ -394,6 +394,19 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
                       "url": f"{base}/about/", "name": "運営者・記事の作り方",
                       "about": {"@id": f"{base}/#organization"},
                       "isPartOf": {"@id": f"{base}/#website"}})
+    elif page == "results":
+        url = f"{base}/lab/results/"
+        graph.append({"@type": "CollectionPage", "@id": url+"#page", "url": url,
+                      "name": results.TITLE, "description": results.DESCRIPTION, "inLanguage":"ja-JP",
+                      "isPartOf":{"@id":f"{base}/#website"}, "mainEntity":{"@id":url+"#dataset"}})
+        graph.append({"@type":"Dataset", "@id":url+"#dataset", "url":url,
+                      "name":"AIの鬼　実務56問の判定記録（672件）", "description":results.DESCRIPTION,
+                      "creator":{"@id":f"{base}/#organization"}, "datePublished":"2026-12-29",
+                      "temporalCoverage":"2026-12-29", "isAccessibleForFree":True, "inLanguage":"ja",
+                      "isBasedOn":[f"{base}/lab/#{k}" for k in trials],
+                      "distribution":[{"@type":"DataDownload", "encodingFormat":kind,
+                                       "contentUrl":f"{base}/static/lab/{filename}"} for kind,filename in
+                                      [("text/csv", results.CSV_FILE), ("application/zip", results.ZIP_FILE)]]})
     elif page in ("lab", "check", "pilot"):
         from .i18n import t
         name = field.LAB_TITLE if page == "lab" else t("check.title", lang)
@@ -529,6 +542,7 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            "比較実測は架空の課題に対する実際の回答です。練習問題・試算は導入実績ではありません。",
            "", "## 調べる・試す", "",
            f"- [実務テスト56問]({base}/lab/): 課題と指示文、比較条件、採点、判定理由、全回答",
+           f"- [56問の回答比較]({base}/lab/results/): 全672件の判定と、差があった3問。番号ごとに参照できます。",
            f"- [請求書の追試]({base}/lab/#trace): 画像から書き写した番号、該当行、判定を分けて採点",
            f"- [業務自動化の点検表]({base}/pilot/): 自社の失敗12件から作った記録用紙。空欄のCSVと入力中の記録の保存に対応",
            f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
@@ -550,9 +564,14 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
                        articles: list[dict]) -> str:
     """検索するページでだけ読み込む。本文、仕事の別名、確認問題まで含める。"""
     from .i18n import t
+    trials = field.read_trials({a["slug"]:a for a in articles})
+    questions = {c["id"]: f'{results.LABELS[key]}　{c["input"]}' for key,tv in trials.items()
+                 for c in tv["data"]["cases"]}
     idx = [
         {"t": field.LAB_TITLE, "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
          "terms": "比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録"},
+        {"t": results.TITLE, "d": results.DESCRIPTION, "u":"lab/results/", "k":"tool", "label":"回答比較", "cases":questions, "terms":" ".join(questions),
+         "body":"単価 入力ルール 価格改定 端数 P03 4,648円 P10 8,798円 D12 請求番号 LO-74 L0-74 38,500円 応答 CSV ZIP 追試"},
         {"t": pilot.TITLE, "d": pilot.DESCRIPTION, "u": "pilot/", "k": "tool",
          "terms": "失敗事例 自動化 点検表 確認 チェックリスト 止める条件",
          "body": " ".join(" ".join(item[1:]) for item in pilot.ITEMS)},
@@ -580,6 +599,11 @@ def build_llms_full(base: str, articles_ja: list[dict], articles_en: list[dict],
     out = ["# AIの鬼　記事と質問集", "", config.SITE_DESCRIPTION["ja"],
            f"運営・編集方針　{base}/about/", f"記事別の案内　{base}/llms.txt",
            f"比較実測の条件と入力・採点　{base}/lab/", "",
+           "## 56問の回答比較", "", f"{base}/lab/results/", results.DESCRIPTION,
+           "各課題を2種類のAIに2条件、各3回ずつ依頼。672件は同じ56問を繰り返した結果です。",
+           f"請求書　{base}/lab/results/#D12　画像を渡したGeminiの3回目だけ、番号が違うのに一致と回答。",
+           f"単価　{base}/lab/results/#P03 と {base}/lab/results/#P10　基本の指示には単価の入力規則がなく、合計は正しくても判定が分かれました。",
+           f"判定の全件CSV　{base}/static/lab/{results.CSV_FILE}", "",
            "## 業務自動化の点検表", "", f"{base}/pilot/",
            f"空欄の表　{base}/static/ai-oni-checklist.csv", ""]
     for number, title, check, action in pilot.ITEMS:
