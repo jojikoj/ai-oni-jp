@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from . import config, field, inbox, link_check, pilot, results
+from . import config, field, inbox, link_check, pilot, questions as work, results
 
 
 # =====================================================================
@@ -469,6 +469,18 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
                       "isPartOf": {"@id": f"{base}/#website"}})
         if page == "lab" and trials:
             graph += _datasets(base, trials)
+            graph.append({
+                "@type": "LearningResource", "@id": f"{base}/lab/#paper",
+                "name": "AIの回答をどう確かめる？　実務演習12問と答え合わせ",
+                "description": "架空の受注、価格改定、請求書、会議メモを各3問。4ページの問題と4ページの解説・応用・記録用紙。",
+                "url": f"{base}/lab/#paper", "inLanguage": "ja",
+                "isAccessibleForFree": True, "datePublished": "2026-12-30",
+                "creator": {"@id": f"{base}/#organization"},
+                "learningResourceType": "演習問題と解説",
+                "isBasedOn": [f"{base}/lab/#{k}" for k in trials],
+                "encoding": {"@type": "MediaObject", "encodingFormat": "application/pdf",
+                             "contentUrl": f"{base}/static/ai-oni-workbook-12.pdf"},
+            })
     elif page == "roi":
         graph.append({"@type": "WebApplication", "@id": f"{base}/roi/#calculator",
                       "url": f"{base}/roi/", "name": config.ROI_TITLE,
@@ -589,6 +601,8 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            "自社の記録には関係先の特定を防ぐため細部を変えたものがあります。",
            "比較実測は架空の課題に対する実際の回答です。練習問題・試算は導入実績ではありません。",
            "", "## 調べる・試す", "",
+           f"- [仕事の質問から探す]({base}/articles/#work-questions): 受注、経理、議事録、在庫、広告などの16の質問と判断例",
+           f"- [実務演習12問と解説]({base}/static/ai-oni-workbook-12.pdf): 56問からの抜粋。A4の配布用に問題と解説を分けた8ページ",
            f"- [実務テスト56問]({base}/lab/): 架空の問題と指示文、採点、2つの回答の比較、判定理由、採点結果の保存",
            f"- [56問の回答比較]({base}/lab/results/): 全672件の判定と、差があった3問。番号ごとに参照できます。",
            f"- [受注メール29通の追試]({base}/{inbox.HERE}): 変更相談の扱いとメールの並びを変え、発注総数と受信順を照合。"
@@ -622,7 +636,7 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
                  for c in tv["data"]["cases"]}
     idx = [
         {"t": "自社のAIを試して採点する実務テスト56問", "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
-         "terms": field.LAB_TITLE+" 比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録 2つの回答を比べる 練習問題 例題 解答 採点結果を保存"},
+         "terms": field.LAB_TITLE+" 比較 検証 社内研修 研修資料 結果の採点 練習本 教材 ドリル 問題集 ワークブック 実務演習12問 配布用 印刷 PDF 解説 冊子 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録 2つの回答を比べる 練習問題 例題 解答 採点結果を保存"},
         {"t": results.TITLE, "d": results.DESCRIPTION, "u":"lab/results/", "k":"tool", "label":"回答比較", "cases":questions, "terms":" ".join(questions),
          "body":"単価 入力ルール 価格改定 端数 P03 4,648円 P10 8,798円 D12 請求番号 LO-74 L0-74 38,500円 応答 CSV ZIP 追試"},
         {"t": pilot.TITLE, "d": pilot.DESCRIPTION, "u": "pilot/", "k": "tool",
@@ -631,7 +645,7 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
         {"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool",
          "terms": "費用対効果 試算 ROI 人件費 計算機 無料ツール 確認時間 再確認"},
         {"t": "AI検索チェック｜会社名から回答と参照先を調べる", "d": t("check.subtitle",lang), "u": "check/", "k": "tool",
-         "terms": t("check.title",lang)+" 社名 AI検索 AEO 引用 診断 指名検索 会社名 公式サイト チェック 点数 取引先 顧客 自社の紹介 会社の候補 サービス"},
+         "terms": t("check.title",lang)+" 社名 AI検索 AEO 引用 診断 指名検索 会社名 公式サイト ホームページ チェック 点数 取引先 顧客 自社の紹介 会社の候補 サービス"},
         {"t": "AI検索での自社の見え方を比べるリンク確認表", "u": "check/#link-check", "k": "tool",
          "d": "社名を入れずに調べる場合と、社名を入れる場合で、AIの回答リンクから自社の該当ページを開けたかを記録するツールです。",
          "terms": "社名なし AEO 引用 会社名 リンク切れ 自動転送 事例 URL 指名検索 記録 リンク先"},
@@ -642,6 +656,7 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
     ]
     faq_terms = {
         "faq-about": "運営元 公式サイト 公式URL",
+        "faq-frequency": "毎週 更新頻度 掲載頻度 公開頻度 更新日 新着記事",
         "faq-missing": "古いURL 旧URL 以前の記事 前のサイト 昔の記事 古いサイト 旧サイト 旧ドメイン 移転先 ページ ホームページ 開けない 開けません 開かない 404 リンク切れ",
     }
     for row in faqs:
@@ -662,6 +677,10 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
     for row in idx:
         if row["u"] in field.SEARCH_CONTEXTS:
             row["context"] = field.SEARCH_CONTEXTS[row["u"]]
+        if row["u"] in work.CARDS:
+            card = work.CARDS[row["u"]]
+            row["guide"] = card.topic
+            row["phrases"] = card.question + " " + card.answer + " " + card.action
     return json.dumps(idx, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -669,6 +688,8 @@ def build_llms_full(base: str, articles_ja: list[dict], articles_en: list[dict],
                     faqs_ja: list[dict], faqs_en: list[dict]) -> str:
     out = ["# AIの鬼　記事と質問集", "", config.SITE_DESCRIPTION["ja"],
            f"運営・編集方針　{base}/about/", f"記事別の案内　{base}/llms.txt",
+           f"仕事の質問から判断例を探す　{base}/articles/#work-questions",
+           f"配布用の問題12問と答え合わせ　{base}/static/ai-oni-workbook-12.pdf",
            f"比較実測の条件と入力・採点　{base}/lab/",
            f"2つの回答を採点して比べる　{base}/lab/#price-compare　両方に答えがある問題だけで回答の違いを数える。", "",
            "## 56問の回答比較", "", f"{base}/lab/results/", results.DESCRIPTION,

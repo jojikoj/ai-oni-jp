@@ -11,11 +11,11 @@
       if (['ai-oni.com','www.ai-oni.com'].includes(source.hostname)) previous.hidden=false;
     } catch { /* 参照元が不明なときは通常のトップページを表示する。 */ }
   }
-  if (one('.faq-item')) {
+  if (one('.faq-item, details.wq')) {
     // リンク先の回答を開く。質問の並び替えでリンクが切れないように固定IDで参照する。
     const openAnswer = () => {
       const target = document.getElementById(location.hash.slice(1));
-      if (target?.matches('details.faq-item')) target.open=true;
+      if (target?.matches('details.faq-item, details.wq')) target.open=true;
     };
     openAnswer();
     window.addEventListener('hashchange',openAnswer);

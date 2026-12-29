@@ -4,9 +4,8 @@
 {% block content %}
 <div class="field-wrap finder" data-index="{{ asset }}static/search-{{ lang }}.json?v={{ search_version }}" data-root="{{ rel }}">
   <header class="field-intro">
-    <p class="micro">AIの鬼</p>
     <h1>{{ t('search.title') }}</h1>
-    <p>{{ t('search.subtitle') }} 質問文も使えます。言葉を空白で区切ると、すべてを含むものに絞れます。</p>
+    <p>質問文でも探せます。空白で区切ると、すべての言葉を含む記事に絞れます。</p>
   </header>
   <form class="find-form" role="search" action="{{ rel }}search/" method="get">
     <input type="search" id="q" name="q" maxlength="120" autocomplete="off"
@@ -18,8 +17,10 @@
   </div>
   <p class="search-status" id="search-status" role="status"></p>
   <div id="search-retry" hidden></div>
+  <section id="search-point" class="wq-feature" hidden></section>
   <div id="search-results"></div>
-  <noscript><p>本文の検索にはJavaScriptをお使いください。</p></noscript>
+  {% include "questions.html" %}
+  <noscript><p>質問と答えはこのまま読めます。本文の検索にはJavaScriptをお使いください。</p></noscript>
   <div class="identity-links">
     <a class="arrow-link" href="{{ rel }}articles/">記事一覧から探す →</a>
     <a class="arrow-link" href="{{ rel }}faq/#faq-missing">旧URLから記事を探す →</a>
