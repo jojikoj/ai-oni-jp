@@ -1,0 +1,84 @@
+<section id="campaign" class="mkt" aria-labelledby="mkt-title">
+  <p class="mkt-kicker">広告制作と成約の比較</p>
+  <p id="mkt-title">人の時間を含めて、いくら残る？</p>
+  <p id="mkt-context">架空例　Aは2週前、Bは直前1週。Bの確認は480分、成約は8件です。</p>
+  <div data-mkt-ui hidden>
+    <div class="mkt-picks" role="group" aria-label="条件を一つ変えた架空例">
+      <button type="button" data-mkt-example="base" aria-pressed="true">元の架空例</button>
+      <button type="button" data-mkt-example="time" aria-pressed="false">Bの確認を360分</button>
+      <button type="button" data-mkt-example="sales" aria-pressed="false">Bの成約を9件</button>
+    </div>
+    <details id="mkt-editor">
+      <summary>数字を変えて試す</summary>
+      <p>この画面で計算します。入力値の送信や自動保存はしません。2つの期間で、成約を追う日数と数え方をそろえてください。</p>
+      <div class="mkt-actions">
+        <button type="button" id="mkt-blank">空欄から入力</button>
+        <button type="button" id="mkt-import">上の広告費と申込数を読み込む</button>
+      </div>
+      <p id="mkt-source">読み込みでは、上の計算機から4項目だけを写し、ほかの欄を空にします。その後の変更は連動しません。</p>
+      <p role="status" id="mkt-message"></p>
+      <p class="mkt-help" id="mkt-unit">すべての欄に0以上の整数を入力してください。未確認のものは空欄のままにし、実際にゼロの場合だけ0と入れます。</p>
+      <div class="mkt-field mkt-rate">
+        <label for="mkt-rate">共通の時間単価（円／時）</label>
+        <input type="text" id="mkt-rate" inputmode="numeric" autocomplete="off" value="3,000" aria-describedby="mkt-unit mkt-error">
+      </div>
+      <div class="mkt-field mkt-columns" aria-hidden="true"><span>集計する項目</span><b>期間A</b><b>期間B</b></div>
+      {% for code,label,a,b in [('ad','広告費（円）','100,000','200,000'),
+        ('leads','申し込み（件）','10','40'),
+        ('sales','確定した成約（件）','4','8'),
+        ('waiting','返事待ち（件）','0','0'),
+        ('margin','成約1件で残る額（円）','30,000','30,000'),
+        ('fee','この仕事のAI料金（円）','0','11,000'),
+        ('work','制作（分）','180','60'),
+        ('review','確認・手直し（分）','60','480')] %}
+      <div class="mkt-field">
+        <span>{{ label }}</span>
+        {% for key,value in [('a',a),('b',b)] %}
+        <label><b aria-hidden="true">{{ key|upper }}</b>
+          <input type="text" id="mkt-{{ key }}-{{ code }}" aria-label="期間{{ key|upper }}の{{ label }}" inputmode="numeric" autocomplete="off" value="{{ value }}" aria-describedby="mkt-error{% if code == 'margin' %} mkt-margin-help{% elif code == 'waiting' %} mkt-wait-help{% endif %}">
+        </label>
+        {% endfor %}
+      </div>
+      {% if code=='waiting' %}<p class="mkt-help" id="mkt-wait-help">返事待ちは、まだ成約にも失注にも決まっていない申込数。成約には含めません。</p>{% endif %}
+      {% if code=='margin' %}<p class="mkt-help" id="mkt-margin-help">1件の売上から仕入れや配送代などを引いた金額です。広告費、AI料金、ここで計算する人の時間は、まだ引かないでください。</p>{% endif %}
+      {% endfor %}
+      <p id="mkt-inline-error" hidden aria-hidden="true"></p>
+      <p>確認・手直しには、複数人の作業時間を合計して入れます。</p>
+    </details>
+    <p id="mkt-error" role="status" aria-atomic="true" hidden></p>
+    <button type="button" id="mkt-fix" hidden>入力欄に戻る</button>
+  </div>
+  <div id="mkt-result">
+    <p id="mkt-caption"></p>
+    <p class="mkt-tag">BとAの差額（B − A）</p>
+    <div class="mkt-totals">
+      <div>広告費とAI料金を引く<b id="mkt-before">＋9,000円</b></div>
+      <div>人の時間も引く<b id="mkt-after">−6,000円</b></div>
+    </div>
+    <p id="mkt-diff" role="status" aria-atomic="true">差はBからAを引いた額。人の時間まで含めると、BはAより6,000円少なくなります。</p>
+    <dl class="mkt-summary">
+      {% for key,title,a,b in [('rate','申込からの成約率','40%','20%'),
+        ('cpa','成約1件の広告費','25,000円','25,000円'),
+        ('before','広告費・AI料金を引いた後','20,000円','29,000円'),
+        ('time','制作・確認の換算額','12,000円','27,000円'),
+        ('net','人の時間まで引いた後','8,000円','2,000円')] %}
+      <div><dt>{{ title }}</dt><dd>A <span id="mkt-{{ key }}-a">{{ a }}</span></dd><dd>B <span id="mkt-{{ key }}-b">{{ b }}</span></dd></div>
+      {% endfor %}
+    </dl>
+    <p id="mkt-pending" hidden></p>
+    <p id="mkt-note" hidden></p>
+    <div class="mkt-targets">
+      <p>Aの確定分と同額以上をBに残すには</p>
+      <ul>
+        <li id="mkt-time-limit">成約数を固定すると、Bの確認は360分まで。今より120分短い時間です。</li>
+        <li id="mkt-goal">時間を固定すると、Bの成約は9件以上。あと1件です。返事待ちは0件。成約数が違った場合の試算です。</li>
+      </ul>
+    </div>
+    <div data-mkt-ui class="mkt-actions" hidden>
+      <button type="button" id="mkt-save">入力と結果を保存（CSV）</button>
+      <span id="mkt-feedback" role="status"></span>
+    </div>
+  </div>
+  <p class="mkt-help">ほかの条件を同じにした試算です。2つの目安は別々に使います。必要な確認は省かないでください。金額は小数第2位までで表示し、比較は丸める前の値で行います。</p>
+  <noscript><p>上は架空例の計算結果です。JavaScriptを有効にすると入力値を変更できます。</p></noscript>
+</section>

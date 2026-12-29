@@ -83,7 +83,7 @@ DETAILS = {
     "chatgpt-mac-chart-check": ("office", "グラフの検算", "グラフ 集計 Excel 棒グラフ チャットGPT"),
     "astra-video-error-log": ("web office", "不具合の報告", "フォーム 動画 エラー チャットGPT"),
     "devin-reject-file-edits": ("web work", "修正の取り消し", "原稿 編集 変更 差分 比較"),
-    "ad-results-per-cost-not-timing": ("web", "広告の費用対効果", "申込 広告 営業 集客 CPA 提案書 マーケティング 計算機 獲得単価"),
+    "ad-results-per-cost-not-timing": ("web", "広告の費用対効果", "申込 広告 営業 集客 CPA 提案書 マーケティング 計算機 獲得単価 成約率 AI料金 手直し 人件費"),
     "sns-crosspost-only-one-published": ("web work", "SNS投稿の確認", "広報 自動投稿 予約投稿"),
     "php-emergency-closed-wrong-way": ("web work", "サイトの緊急停止", "WordPress ホームページ 保守 停止"),
     "toe-ctr-zero-clicks": ("web", "検索順位とクリック", "SEO サーチコンソール アクセス解析 表示回数"),
@@ -91,7 +91,7 @@ DETAILS = {
     "toe-own-visibility-10": ("web", "AI検索での同名混同", "AEO AI検索対策 引用 社名 自社 診断"),
     "ai-failure-cases-own": ("work office", "失敗例の点検", "生成AI 導入 失敗事例 失敗例 事務作業 業務自動化 失敗した例 実録 失敗談 つまずき"),
     "batch-414-failure": ("work", "一括処理の失敗", "Claude 一括処理 バッチ エラー 失敗事例 クロード"),
-    "toe-handoff-board": ("work office", "作業の引き継ぎ", "引継ぎ 引き継ぎ クロード コード 端末 共有 handoff.md テンプレート ひな形"),
+    "toe-handoff-board": ("work office", "作業の引き継ぎ", "引継ぎ 引き継ぎ クロード コード 端末 共有 handoff.md README.md テンプレート ひな形 校正 経理"),
     "ai-left-windows-open": ("work", "残った画面の確認", "AIエージェント ブラウザ 自動操作 後片付け"),
     "monitoring-old-browser": ("work web", "自動点検の見直し", "ブラウザ 通知 監視 エラー"),
 }
@@ -257,9 +257,9 @@ SEARCH_CONTEXTS = {
         "2つの回答の採点と比較", "ai 生成ai", "答え 回答 プロンプト 指示 頼み 聞き 質問 出力 命令",
         "比較 比べ 見比べ 点数 採点 評価 どちら どっち 差を 違い"),
     "articles/ad-results-per-cost-not-timing/": (
-        "広告費と獲得単価", "広告 宣伝", "比べ 比較 費用 効果 効率 申し込 申込 集客 獲得 成果"),
+        "広告費と成約の比較", "広告 宣伝 マーケティング", "比べ 比較 費用 効果 効率 申し込 申込 集客 獲得 成果 成約 手直し 人件費"),
     "articles/toe-handoff-board/": (
-        "作業を引き継ぐ", "引き継 引きつ 引継 申し送 再開 続き", "作業 仕事 会話 メモ ファイル 記録 端末 パソコン 担当者"),
+        "作業を引き継ぐ", "引き継 引きつ 引継 申し送 再開 続き handoff", "作業 仕事 会話 メモ ファイル 記録 端末 パソコン 担当者"),
     "articles/hermes-stock-check/": (
         "在庫の補充判断", "在庫 残り 残数", "仕入 補充 注文 買い足 発注 出庫"),
     "articles/ai-inspection-recheck-time/": (

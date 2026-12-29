@@ -93,3 +93,16 @@ test('仕事と困りごとがそろったときだけ、言い換えを手が�
   assert.equal(search([article],'台帳をどこから保存できますか').length,0);
   assert.equal(search([article],'自動で動いたか台帳に残す方法はある？ X77').length,0);
 });
+
+test('単語が一致した別の仕事の記事が増えたときも、尋ねられた試算を先に出す',()=>{
+  const target={t:'AI導入の回収期間',d:'確認に使える時間を計算',u:'roi/',
+    context:['費用対効果','ai 導入','作業 手直 時間','元が取 費用 見合']};
+  const second={t:'AIに広告を作らせた',d:'時間の計算',u:'ad/',body:'作業の手直しに入れる',terms:'手直し',
+    context:['広告宣伝','広告 宣伝','時間 作業 手直']};
+  const q='AIを入れた後の手直し時間も含めて元が取れるか計算したい';
+  const results=search([second,target],q);
+  assert.equal(results[0].item,target);
+  assert.equal(results.filter(hit=>hit.item===target).length,1);
+  assert.equal(search([second,target],q+' X77').length,0);
+  assert.equal(search([second,target],'広告の手直しにかける時間を計算したい')[0].item,second);
+});

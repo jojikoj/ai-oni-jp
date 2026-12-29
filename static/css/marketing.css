@@ -1,0 +1,82 @@
+/* 記事内の広告・成約の試算。記事の表や見出しの装飾は引き継がない。 */
+#campaign,#campaign *{box-sizing:border-box;min-width:0;margin:0;font-family:inherit;letter-spacing:normal}
+#campaign *::before,#campaign *::after{content:none}
+#campaign [hidden]{display:none!important}
+#campaign.mkt{margin:28px 0;padding:clamp(16px,3vw,28px);max-width:100%;border:1px solid #c8d6e9;border-top:4px solid #c60956;background:#f4f7fc;color:#16223b;font-size:16px;line-height:1.75;font-weight:400;text-align:left;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;scroll-margin-top:16px}
+#campaign p,#campaign dl,#campaign dt,#campaign dd,#campaign ul,#campaign li{padding:0;background:none;color:#16223b;border:0}
+#campaign p,#campaign li{font-size:15px;line-height:1.72}
+#campaign p.mkt-kicker{color:#aa064b;font-size:13px;font-weight:800;letter-spacing:.07em}
+#campaign #mkt-title{font-size:clamp(19px,2vw,23px);line-height:1.5;letter-spacing:-.035em;font-weight:800;margin:2px 0 6px}
+#campaign #mkt-context{font-weight:600;color:#324763}
+#campaign button,#campaign summary{font-size:14px;font-weight:700;text-align:center;line-height:1.55;color:#1e3352;background:white;border:1px solid #9fb4d1;border-radius:6px;cursor:pointer;min-height:44px;padding:9px 12px;touch-action:manipulation}
+#campaign .mkt-picks,#campaign .mkt-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0}
+#campaign .mkt-picks button{flex:1 1 auto}
+#campaign button[aria-pressed=true],#campaign #mkt-save{background:#14223c;color:white;border-color:#14223c}
+#campaign summary:hover,#campaign button:hover,#campaign #mkt-save:hover{border-color:#ab074d;background:#ab074d;color:#fff}
+#campaign :focus-visible{outline:3px solid #1357a7;outline-offset:3px}
+#campaign #mkt-editor{margin-bottom:16px;padding:0;border:none;background:none}
+#campaign summary{display:list-item;list-style-position:inside;color:#a10446;border-color:#cd638b}
+#campaign summary::marker{font-size:12px}
+#campaign details p,#campaign p.mkt-help{font-size:14px;color:#405470;line-height:1.68;margin:10px 0}
+#campaign>p.mkt-help{margin:12px 0 0}
+#campaign #mkt-error,#campaign #mkt-inline-error,#campaign #mkt-note,#campaign #mkt-message:not(:empty){font-weight:650;color:#9a0842;font-size:15px;margin:12px 0}
+#campaign .mkt-field{display:grid;gap:8px;align-items:center;grid-template-columns:1.26fr 1fr 1fr;padding:7px 0;border-top:1px solid #d1ddec;line-height:1.5;font-size:14px;font-weight:700}
+#campaign .mkt-columns{background:#e6edf7;padding:8px;margin:6px 0;color:#2d4462;border:none;border-radius:4px}
+#campaign .mkt-columns b{text-align:center}
+#campaign .mkt-field label b{display:none}
+#campaign .mkt-rate label{grid-column:1/3}
+#campaign input{appearance:none;display:block;width:100%;min-height:44px;text-align:right;font-variant-numeric:tabular-nums;background:white;color:#111c32;border:1px solid #91a8c7;font-size:17px;line-height:1.5;font-weight:600;padding:8px 10px;border-radius:5px}
+#campaign input[aria-invalid=true]{border-color:#b2064d;box-shadow:inset 0 0 0 1px #b2064d}
+#campaign p.mkt-tag{margin-top:16px;font-size:14px;font-weight:750}
+#campaign #mkt-caption{display:none}
+#campaign:has(#mkt-editor[open]) #mkt-caption{display:block;font-weight:700;color:#374f6c;font-size:14px;border-top:1px solid #c2cfe3;padding-top:12px}
+#campaign .mkt-totals{display:grid;grid-template-columns:1fr 1fr;padding:17px 0;background:#121e35;color:#e5effe;border-radius:8px;margin:6px 0 12px}
+#campaign .mkt-totals div{padding-inline:clamp(11px,2vw,19px);font-size:14px;font-weight:650;line-height:1.55}
+#campaign .mkt-totals div+div{border-left:1px solid #6581a2}
+#campaign .mkt-totals b{display:block;margin-top:4px;font-size:clamp(21px,3vw,29px);line-height:1.4;letter-spacing:-.02em;font-weight:800;color:white}
+#campaign .mkt-totals div+div b{color:#ffaccf}
+#campaign #mkt-diff{font-weight:700}
+#campaign dl{margin:12px 0}
+#campaign .mkt-summary>div{display:grid;grid-template-columns:1.32fr 1fr 1fr;align-items:baseline;gap:6px;font-size:15px;line-height:1.6;padding:10px 0;border-top:1px solid #c2cfe3}
+#campaign .mkt-summary>div:last-child{border-bottom:1px solid #becbe0}
+#campaign dt{color:#374f6c;font-size:14px;font-weight:600}
+#campaign dd{font-weight:500;color:#425977}
+#campaign dd span{margin-inline-start:4px;font-weight:700;color:#172744}
+#campaign .mkt-summary>div:last-child span{color:#a70446}
+#campaign #mkt-pending{margin-bottom:14px;font-weight:650}
+#campaign .mkt-targets{padding:14px 16px;background:#fff;border-left:3px solid #c60956}
+#campaign .mkt-targets p{font-size:15px;font-weight:800}
+#campaign ul{display:block;list-style:disc outside;padding-left:1.15em}
+#campaign li{list-style:disc outside;padding:0;font-size:14.5px;margin-top:5px}
+#campaign li::marker{color:#a80449}
+#campaign #mkt-feedback{font-size:14px;font-weight:700;color:#0b5841}
+@media(max-width:700px){
+ #campaign .mkt-picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch}
+ #campaign .mkt-picks button{padding:7px;font-size:13px}
+ #campaign .mkt-picks button:first-child{grid-column:1/-1}
+ #campaign .mkt-actions button{flex:1 1 auto}
+ #campaign .mkt-field,#campaign .mkt-summary>div{grid-template-columns:1fr 1fr;gap:4px 10px}
+ #campaign .mkt-field>span,#campaign .mkt-summary dt{grid-column:1/-1;font-size:13px}
+ #campaign .mkt-columns{display:none}
+ #campaign .mkt-field label{display:flex;align-items:center;gap:4px}
+ #campaign .mkt-field label b{display:block;flex:none;font-weight:700;color:#3f5372}
+ #campaign .mkt-rate label{grid-column:auto;font-size:13px}
+ #campaign input{font-size:16px;padding:7px 6px}
+ #campaign .mkt-totals div{display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-size:13px}
+ #campaign .mkt-totals b{font-size:20px}
+ #campaign .mkt-summary>div{font-size:14px}
+ #campaign .mkt-targets{padding:12px}
+ #campaign details p,#campaign p.mkt-help{font-size:13.5px}
+}
+@media(max-width:375px){
+ #campaign.mkt{padding:14px}
+ #campaign .mkt-picks{grid-template-columns:1fr}
+ #campaign .mkt-totals{display:block;padding:0 13px}
+ #campaign .mkt-totals div{padding:11px 0;gap:0}
+ #campaign .mkt-totals div+div{border-top:1px solid #637590;border-left:0}
+ #campaign .mkt-field{column-gap:6px}
+}
+@media print{
+ #campaign .mkt-picks,#campaign .mkt-actions,#campaign summary{display:none}
+ #campaign .mkt-totals,#campaign .mkt-totals div b,#campaign .mkt-totals div+div b{background:white;color:#14223c}
+}
