@@ -36,11 +36,34 @@ jobs:
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: python -m aioni.build
-      - uses: actions/upload-pages-artifact@v3
+      # 再実行しても、同じ run の前回分と公開ファイルを取り違えない。
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: dist
+      - name: 今回の公開ファイルが一覧に現れたことを確認
+        env:
+          BUNDLE: github-pages-${{ github.run_attempt }}
+          EXPECTED: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          # 登録直後に deploy-pages が0件と判定することがある。公開情報のみで確認する。
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$BUNDLE"
+          for delay in 1 2 4 8; do
+            sleep "$delay"
+            if curl -fsS --max-time 6 "$api" | jq -e --arg name "$BUNDLE" --arg expected "$EXPECTED" '
+              [.artifacts[] | select(.name == $name and .expired == false)] as $list
+              | ($list | length == 1) and (($list[0].id | tostring) == $expected)
+            ' >/dev/null; then
+              echo "公開用のファイル名とIDが一致しました"
+              exit 0
+            fi
+          done
+          echo "::warning::公開用のファイルを一覧で確認できませんでした。deploy-pagesで再確認します。"
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: 変わったページを検索エンジンに知らせる（IndexNow）
         continue-on-error: true
         env:
