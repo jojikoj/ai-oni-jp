@@ -51,3 +51,45 @@ test('空白区切りの条件や品番、対象の用語を落として候補�
   assert.equal(search([topic],'AIで請求書のX77の重複を確認したい').length,0);
   assert.equal(search([topic],'AIで請求書の重複を確認するには').length,1);
 });
+
+test('長い質問を調査例として引用したページも残し、仕事を解説するページを先に出す',()=>{
+  const query='新しい請求書が重複していないかAIで確認する方法を教えてください';
+  const quoted={t:'実際に検索した記録',d:'どのサイトが出たか',body:'調査に使った質問。'+query};
+  const help={t:'請求書の重複を確認する',d:'AIで調べる方法',topic:'請求書の重複'};
+  const results=search([quoted,help],query);
+  assert.deepEqual(results.map(h=>h.item),[help,quoted]);
+  assert.ok(results[0].suggest);
+  assert.ok(results[1].quoted);
+  assert.equal(search([quoted],query)[0].quoted,undefined);
+  assert.equal(search([quoted,help,{t:query}],query)[0].item.t,query);
+});
+test('長文を分けて探すときも品番、回数、明示した単語を落とさない',()=>{
+  const topic={t:'請求書の重複を確認する',d:'AIで調べる方法を10回試す',body:'担当の手元にはAB-31とAB-80'};
+  const query='手元の請求書の重複をAIで確認する方法を教えてください';
+  for (const q of [query+' AB-32',query+'。AB-32もお願いします',query+'。15回試す例',query+'　製造工程']) {
+    assert.equal(search([topic],q).length,0,q);
+  }
+  assert.equal(search([topic],query).length,1);
+});
+
+test('該当なしから1語で探し直すには、見出しや用語集にある言葉だけを使う',()=>{
+  const {simpler}=require('../static/js/search.js');
+  const topics=[{t:'請求書の重複',d:'手元の資料で試す',terms:'請求書 重複'}];
+  assert.deepEqual(simpler(topics,'請求書 X77'),['請求書']);
+  assert.deepEqual(simpler(topics,'AIで勤怠の請求書を作りたい'),['請求書']);
+  assert.deepEqual(simpler(topics,'請求書'),[]);
+  assert.deepEqual(simpler(topics,'X77未登録'),[]);
+  assert.deepEqual(simpler(topics,'<b>資料</b>'),[]);
+  assert.equal(search(topics,'請求書 X77').length,0);
+});
+
+test('仕事と困りごとがそろったときだけ、言い換えを手がかりに同じテーマを提案する',()=>{
+  const article={t:'業務自動化の点検記録',d:'予定した時刻に実行したか調べる',
+    context:['処理の稼働記録','自動 定期','動い 起動 停止','台帳 記録 用紙']};
+  const hits=search([article],'自動で動いたか台帳に残す方法はある？');
+  assert.equal(hits.length,1);
+  assert.equal(hits[0].concept,'処理の稼働記録');
+  assert.equal(search([article],'自動車が動いたか台帳に残す方法はある？').length,0);
+  assert.equal(search([article],'台帳をどこから保存できますか').length,0);
+  assert.equal(search([article],'自動で動いたか台帳に残す方法はある？ X77').length,0);
+});

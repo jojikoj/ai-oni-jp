@@ -33,6 +33,21 @@ assert len(faq_hits) == faq_page.count('class="faq-item"') >= 1
 assert len({hit["u"] for hit in faq_hits}) == len(faq_hits)
 assert all('id="' + hit["u"].split("#")[1] + '"' in faq_page and "{#" not in hit["t"] for hit in faq_hits)
 assert "/check/#link-check" in by_url and "/faq/#faq-visibility" in by_url
+directory = json.loads(faq_page.split('<script id="move-data" type="application/json">')[1].split('</script>')[0])
+assert len(directory["exact"]) == 11
+assert sorted(set(directory["related"].values())) == list(range(len(directory["guides"])))
+assert not (directory["exact"].keys() & directory["related"].keys())
+for key, row in directory["exact"].items():
+    assert row["path"] == f"/articles/{key}/" and f'href="{row["path"]}"' in faq_page
+for row in [*directory["exact"].values(), *directory["guides"]]:
+    path, _, anchor = row["path"].partition("#")
+    assert path in pages
+    if anchor:
+        assert f'id="{anchor}"' in (root/path.lstrip("/")/"index.html").read_text()
+assert "/faq/#faq-missing" in by_url and 'id="faq-missing"' in faq_page
+assert 'data-from-old' in (root/'index.html').read_text()
+assert "ai-oni.com/" not in json.dumps(directory)
+assert 'href="https://ai-oni.com' not in faq_page
 assert "{#visibility}" not in (root/"llms-full.txt").read_text()
 assert not any("### " in row.get("body","") or "| --- |" in row.get("body","") for row in idx)
 check = (root / "check/index.html").read_text()
@@ -49,10 +64,26 @@ assert len(observations)==24 and all(len(r)==10 for r in observations)
 assert [sum(r[4]==str(n) and bool(r[-1]) for r in observations) for n in range(1,5)]==[0,5,3,6]
 assert [sum(r[7]=='案内経由' for r in observations), sum(r[7]=='404' for r in observations)]==[1,1]
 graph = json.loads(src.split('<script type="application/ld+json">')[1].split('</script>')[0])['@graph']
-links, = [n for n in graph if n['@type']=='Dataset']
+links, routes = [n for n in graph if n['@type']=='Dataset']
 assert links['url'].endswith('/#by-question') and links['distribution'][0]['contentUrl'].endswith('/ai-search-links-20261229.csv')
-assert links['url'] == next(n for n in graph if n['@type']=='Article')['isBasedOn']['@id']
+assert 'download="ai-search-links-20261229.csv"' in src
+assert 'download="ai-search-routes-20261229.csv"' in src
+assert routes['url'].endswith('/#read-path') and 'id="read-path"' in src
+assert routes['distribution'][0]['contentUrl'].endswith('/ai-search-routes-20261229.csv')
+article = next(n for n in graph if n['@type']=='Article')
+assert [x['@id'] for x in article['isBasedOn']] == [links['url'],routes['url']]
+with (root/'static/ai-search-routes-20261229.csv').open(encoding='utf-8-sig') as f:
+    history = list(csv.reader(f))[1:]
+assert len(history) == len({r[4] for r in history}) == 37
+assert all(len(r)==8 and r[5]=='見出しが一致' and r[6].strip() for r in history)
+assert sum(r[3]=='https://ai-oni.jp/articles/' for r in history)==24
+assert sum(r[7]=='取得できず' for r in history)==5 and sum(r[7]=='未実施' for r in history)==32
 pilot = (root/'pilot/index.html').read_text()
+worklog = root/'static/ai-oni-run-log.xlsx'
+assert 'id="run-log"' in pilot and 'static/ai-oni-run-log.xlsx" download' in pilot
+assert '予定5回、開始4回、完了4回、受取確認3回' in pilot
+assert worklog.read_bytes()==Path('static/ai-oni-run-log.xlsx').read_bytes()
+assert '稼働記録' in str(by_url['/pilot/'])
 with (root/'static/ai-oni-checklist.csv').open(encoding='utf-8-sig') as stream:
     checklist = list(csv.reader(stream))
 assert len(checklist)==13 and pilot.count('class="pilot-row"')==12
@@ -119,6 +150,14 @@ for test,amount in [('price',12),('order',16),('meeting',12),('invoice',16)]:
     rows = json.loads((folder/f'{test}-results.json').read_text())
     assert len(rows['cases'])==amount and len(rows['runs'])==12
     assert all(len(r['out'])==amount for r in rows['runs'])
+    assert f'id="{test}-compare"' in lab and f'id="{test}-second"' in lab
+    chunk = lab.split(f'data-experiment="{test}"')[1].split('data-experiment="')[0]
+    pair = json.loads(chunk.split('data-pair>')[1].split('</script>')[0])
+    ai, seq = ('gemini',3) if test == "invoice" else ('claude',1)
+    for i, variant in enumerate(rows.get('methods', ('short','rules'))):
+        trial, = [r for r in rows['runs'] if (r['ai'],r['n'],r['mode']) == (ai,seq,variant)]
+        assert len(pair)==2 and pair[i]==trial['out'], (test,variant)
+
     assert all(key not in str(rows) for key in ('session_id','conversation_id','api_key','total_cost_usd','/Users/'))
     for variant in rows.get('methods', ('short','rules')):
         s = (folder/f'{test}-{variant}.txt').read_text()

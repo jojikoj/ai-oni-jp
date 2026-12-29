@@ -1,0 +1,31 @@
+<section class="moved" aria-label="旧URLで記事を探す" id="moved">
+  <div hidden data-moved-ui>
+    <label for="previous-url">以前の記事のURL</label>
+    <p class="moved-hint" id="previous-hint">旧サイトの記事URLを1件ずつ貼ってください。この画面だけで照合します。URLの送信や自動転送はしません。</p>
+    <div class="move-input">
+      <textarea id="previous-url" rows="2" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="previous-hint" placeholder="https://ai-oni.com/articles/…"></textarea>
+      <button type="button" id="move-find">探す</button>
+    </div>
+    <div class="move-tools">
+      <button type="button" data-move-sample="batch-414-failure">移転した記事の例</button>
+      <button type="button" data-move-sample="toe-cron-firing-audit">別の資料がある例</button>
+      <button type="button" id="move-clear">入力を消す</button>
+    </div>
+    <div id="move-response" role="status" aria-atomic="true">
+      <div class="move-match" hidden>
+        <b id="move-state"></b>
+        <p id="move-details"></p>
+        <a class="move-target" id="move-link"></a>
+      </div>
+    </div>
+  </div>
+  <noscript><p>URLの照合にはJavaScriptが必要です。下の一覧から記事を選べます。</p></noscript>
+  <details class="move-list">
+    <summary>移転した記事の一覧（{{ directory.exact|length }}本）</summary>
+    <p class="moved-hint">2026年12月の移転時に引き継いだ記事です。最新の題名で表示しています。</p>
+    <ul>{% for k,row in directory.exact.items() %}<li><a href="{{ row.path }}">{{ row.title }}</a></li>{% endfor %}</ul>
+  </details>
+  <p class="moved-hint">自分の記事のリンク切れを点検する場合は、リンク元でクリックして、移動後の見出しと引用した箇所を確認します。移転先が分からない場合、関連資料を元の記事の出典として使わないでください。</p>
+  <a class="arrow-link" href="{{ rel }}articles/toe-own-visibility-10/#read-path">37ページのリンクを点検した手順と記録 →</a>
+</section>
+<script id="move-data" type="application/json">{{ directory|tojson }}</script>

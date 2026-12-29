@@ -4,6 +4,13 @@
   const one = (selector,root=document) => root.querySelector(selector);
   const all = (selector,root=document) => Array.from(root.querySelectorAll(selector));
   const toggle = one('.nav-toggle'), drawer = one('#sidebar'), shade = one('.nav-shade');
+  const previous=one('[data-from-old]');
+  if (previous && document.referrer) {
+    try {
+      const source=new URL(document.referrer);
+      if (['ai-oni.com','www.ai-oni.com'].includes(source.hostname)) previous.hidden=false;
+    } catch { /* 参照元が不明なときは通常のトップページを表示する。 */ }
+  }
   if (one('.faq-item')) {
     // リンク先の回答を開く。質問の並び替えでリンクが切れないように固定IDで参照する。
     const openAnswer = () => {

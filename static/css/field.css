@@ -62,6 +62,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,
 .line-head>a {flex-shrink:0}
 
 /* 先頭の背景は開設時の写真を維持。左右に別の焦点を持つので文字の範囲を限定。 */
+.returning {padding:14px 0;background:var(--pale);color:var(--ink);font-size:.94rem;line-height:1.65}
+.returning a {display:inline-block;font-weight:700;color:var(--key);text-decoration:underline;text-underline-offset:4px}
+.identity-links {display:flex;flex-wrap:wrap;gap:0 25px;align-items:baseline}
+.identity-links a {max-width:100%}
 .front-band {height:auto;min-height:358px;color:white;position:relative}
 .front-band .field-wrap {padding-block:40px}
 .brand-line {color:#fff;display:flex;align-items:center;gap:12px;margin:0 0 11px;font-weight:700;letter-spacing:.13em;font-size:.87rem}
@@ -215,6 +219,7 @@ a:hover>.thumb img {transform:scale(1.028)}
 .read-main .prose a:hover {color:var(--accent-ink)}
 .read-main .prose blockquote {background:var(--light);margin-inline:0;padding:18px 22px}
 .read-main .prose pre {margin:6px 0 24px;line-height:1.82;white-space:pre-wrap;overflow-wrap:anywhere}
+.prose:is([data-story="ai-invoice-duplicate-check"],[data-story="toe-own-visibility-10"]) p code {display:inline-block;font-family:Menlo,Consolas,monospace;font-weight:650;line-height:1.5;max-width:100%}
 .read-main .prose pre code {white-space:inherit;font-size:.91rem}
 .copy-code {font-size:.84rem;padding:8px 14px;min-height:38px}
 .read-main .prose table {font-variant-numeric:tabular-nums;line-height:1.7}
@@ -448,6 +453,11 @@ a:hover>.thumb img {transform:scale(1.028)}
 .faq-item:target {border-color:var(--key)}
 .faq-a .arrow-link {display:inline-block;margin-top:10px;padding-block:8px}
 .find-hit p,.finder .search-status {overflow-wrap:anywhere}
+.finder .search-status span {display:block;font-size:.88rem;color:var(--muted);font-weight:450;line-height:1.7;margin-top:6px}
+#search-retry:not([hidden]) {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:14px;border-top:1px solid var(--line);font-size:.89rem}
+#search-retry span {font-weight:650}
+#search-retry button {color:var(--key);background:white;border:1px solid var(--line-strong);border-radius:5px;padding:9px 13px;min-height:42px;font-weight:650;cursor:pointer}
+#search-retry button:hover {border-color:var(--key);text-decoration:underline;text-underline-offset:4px}
 .find-hit .hit-terms {margin-top:8px;color:var(--muted);font-size:.82rem}
 .find-hit mark {color:inherit;background:#ffedbe;border-radius:2px}
 .find-hit:hover h2,.find-hit:focus-visible h2 {color:var(--key);text-decoration:underline;text-underline-offset:4px}

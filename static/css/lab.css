@@ -143,3 +143,56 @@
   .lab-method dd {margin-top:7px;font-size:.91rem}
   .lab-method {padding:26px 0 42px}
 }
+
+/* 1件の採点と2件の比較。同じ入力欄を使い、切り替えても手入力を上書きしない。 */
+.trial-top[id] {scroll-margin-top:88px}
+.score-mode {display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid var(--line-strong);margin:4px 0 15px;scroll-margin-top:96px}
+.score-mode button {min-width:0;color:#465673;font-weight:700;min-height:44px;padding:7px 3px;margin-bottom:-1px;font-size:.91rem;line-height:1.48;border-bottom:3px solid transparent}
+.score-mode button:hover {color:var(--key)}
+.score-mode [aria-pressed=true] {background:white;color:var(--key);border-bottom-color:var(--accent)}
+.pair-label {display:block;font-size:.9rem;font-weight:700;line-height:1.5;margin:9px 0 5px}
+.test-input:not(.paired) .pair-label {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.paired textarea {min-height:90px;height:102px}
+.test-input .pair-tip {font-size:.86rem;line-height:1.72;margin:0 0 12px}
+.pair-totals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0 22px;background:var(--light);padding:16px 0}
+.pair-totals>div {display:grid;grid-template-rows:auto auto 1fr;align-items:start;gap:3px;padding:0 20px;line-height:1.6}
+.pair-totals>div+div {border-left:1px solid var(--line-strong)}
+.pair-totals span,.pair-values span {font-weight:680;font-size:.9rem;color:#45536c}
+.pair-totals strong {font-size:1.5rem;line-height:1.35;font-variant-numeric:tabular-nums}
+.pair-totals small,.pair-values small,.grade-save small {color:var(--muted);overflow-wrap:anywhere;font-size:.84rem;line-height:1.65}
+.score h4 {font-weight:800;font-size:1.1rem;color:var(--ink);margin:0 0 2px}
+.score dd.pair-values {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-block:1px solid var(--line);padding:9px 0;margin-block:10px}
+.pair-values>div {display:flex;flex-direction:column;gap:2px;line-height:1.55;font-size:1.07rem;font-weight:600;overflow-wrap:anywhere}
+.pair-values>div:last-child {border-left:1px solid var(--line-strong);padding-left:16px}
+.pair-values .diff :is(strong,small) {color:var(--key);font-weight:750}
+.pair-values>div strong {color:var(--ink);font-weight:800}
+.pair-all {border-top:1px solid var(--line);margin:15px 0 0}
+.pair-all summary {color:var(--key);font-weight:750;line-height:1.65;padding:13px 0;cursor:pointer;font-size:.94rem}
+.pair-all table {width:100%;font-size:.92rem;table-layout:fixed;line-height:1.65;text-align:left;border-collapse:collapse;overflow-wrap:anywhere;margin-bottom:12px}
+.pair-all thead {background:var(--light)}
+.pair-all tr {border-bottom:1px solid var(--line)}
+.pair-all :is(th,td) {padding:9px 6px}
+.pair-all th:first-child {width:17%}
+.pair-all caption {font-size:.84rem;color:var(--muted);text-align:left;padding-bottom:10px}
+.grade-save {display:flex;flex-wrap:wrap;align-items:center;gap:9px 17px;margin:16px 0 2px}
+.pair-all+.grade-save {margin-top:6px}
+@media(max-width:640px) {
+  .test-input.paired .grade-actions button {font-size:.87rem;padding-inline:10px}
+  .test-input.paired .grade-actions [data-reset] {padding-inline:3px}
+  .pair-totals>div {padding:0 11px}
+  .pair-totals span,.pair-values span {font-size:.82rem}
+  .pair-totals small,.pair-values small {font-size:.78rem}
+  .pair-totals strong {font-size:1.21rem}
+  .score dd.pair-values {gap:4px}
+  .pair-values>div {font-size:.94rem}
+  .pair-values>div:last-child {padding-left:8px}
+  .pair-all table {font-size:.82rem}
+  .pair-all :is(th,td) {padding:7px 2px}
+  .grade-save .quiet {width:100%}
+  .score-mode button {font-size:.85rem}
+}
+@media print {
+  .lab-work {display:block}
+  .test-input,.test-source button,.grade-save {display:none}
+  .score dl>div,.pair-totals,.pair-values,.pair-all tr {break-inside:avoid}
+}

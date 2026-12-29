@@ -4,6 +4,9 @@
 {% block title %}{{ home_title }}{% endblock %}
 {% block og_title %}{{ home_title }}{% endblock %}
 {% block content %}
+<aside class="returning" hidden data-from-old aria-label="移転のお知らせ">
+  <div class="field-wrap">以前のサイトからお越しの方へ　<a href="{{ rel }}faq/#faq-missing">古いURLから記事を探す →</a></div>
+</aside>
 <section class="hero-band front-band">
   <div class="field-wrap">
     <p class="brand-line">{{ hero_brand_sub }}</p>
@@ -99,7 +102,10 @@
       <p class="micro">鬼の正体</p>
       <h2>福岡の制作会社で、AIを使う日々。</h2>
       <p>「AIの鬼」の公式サイトは、2026年12月に ai-oni.jp へ移転しました。福岡市でWeb制作とAI開発を行う株式会社TOEが運営し、自社の業務記録、架空のデータによる比較実測、練習問題を区別して掲載しています。</p>
-      <a class="arrow-link" href="{{ rel }}about/">運営者と記事の作り方 →</a>
+      <div class="identity-links">
+        <a class="arrow-link" href="{{ rel }}about/">運営者と記事の作り方 →</a>
+        <a class="arrow-link" href="{{ rel }}faq/#faq-missing">以前の記事を探す →</a>
+      </div>
     </div>
   </section>
 </div>

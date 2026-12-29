@@ -95,6 +95,7 @@
           <div>{% for k,name in trial.methods.items() %}<a href="{{ asset }}static/lab/{{ q.key }}-{{ k }}.txt">{{ name }}の指示全文（TXT）</a>{% endfor %}</div>
         </details>
         <div class="case-use">
+          {% if q.featured %}<a class="quiet" href="{{ rel }}lab/#{{ q.key }}-compare">2つの回答を自分で比べる</a>{% endif %}
           <a class="action" href="{{ rel }}lab/#{{ q.key }}">自分のAIで{{ trial.count }}問を試す →</a>
           <a class="arrow-link" href="{{ rel }}articles/{{ trial.article.slug }}/">この課題の記事を読む →</a>
         </div>

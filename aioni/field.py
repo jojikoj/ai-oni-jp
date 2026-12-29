@@ -58,7 +58,7 @@ TOPICS = {
 }
 LAB_TITLE = "生成AIの実務テスト56問｜請求書・単価・受注・議事録を自分のAIで採点"
 LAB_DESCRIPTION = ("請求書の照合16問、訂正メール16問、価格改定12問、議事録12問を無料で試せます。"
-                   "指示文と架空の入力例をコピーして、AIが返した答えをブラウザ内で照合。"
+                   "架空の問題と指示をコピーし、AIの答えを採点。2つの回答を並べて、違う箇所を調べられます。"
                    "判定理由と、Claude・Geminiに各3回ずつ尋ねた全回答も公開します。")
 TRIALS = {
     "price": "ai-price-change-rounding",
@@ -70,12 +70,12 @@ MODELS = {"claude": "Claude Opus 5.6", "gemini": "Gemini Hydrogen（High）"}
 METHODS = {"short": "基本の指示", "rules": "業務ルール付き"}
 DETAILS = {
     # 複数の職種に関係する記事は両方の入口に置き、URLはひとつのままにする。
-    "ai-invoice-duplicate-check": ("office sales", "請求書の照合", "二重登録 二重計上 重複 照合 経理 台帳 請求書 OCR 画像 Excel 検算 エクセル 表記ゆれ"),
+    "ai-invoice-duplicate-check": ("office sales", "請求書の照合", "二重登録 二重計上 二重入力 重複チェック 照合 経理 台帳 請求書 OCR 画像 Excel 検算 エクセル 表記ゆれ 請求番号 転記 読み取り 誤り 間違い"),
     "ai-check-after-domain-move": ("web work", "移転後の診断エラー", "AI検索チェック AI診断 ホームページ 移転 ドメイン 送信 403"),
-    "ai-price-change-rounding": ("sales office", "価格改定の端数処理", "単価 値上げ 見積もり 受注 丸め 出荷日"),
-    "ai-order-change-mails": ("sales office", "訂正メールの注文数", "受注 発注 メール 見積もり 分納 取り消し"),
-    "ai-meeting-decisions": ("office work", "議事録の決定事項", "会議 議事録 要約 承認 保留"),
-    "jissen-mitsumori-agent": ("sales factory", "見積依頼の仕分け", "見積もり 見積り メール 仕分け 回答 チタン 板金 AIエージェント"),
+    "ai-price-change-rounding": ("sales office", "価格改定の端数処理", "単価 値上げ 見積もり 受注 丸め 端数処理 出荷日"),
+    "ai-order-change-mails": ("sales office", "訂正メールの注文数", "受注 発注 メール 見積もり 分納 取り消し 注文数 再送 訂正 キャンセル メールの仕分け 連絡メール 再送メール 文例 メール作成 件名"),
+    "ai-meeting-decisions": ("office work", "議事録の決定事項", "会議 議事録 要約 承認 保留 決定事項 提案 区別 見送り ミーティング 会議メモ 議事録の作成"),
+    "jissen-mitsumori-agent": ("sales factory", "見積依頼の仕分け", "見積もり 見積り メール 仕分け 回答 チタン アルミ 板金 自動仕分け 自動的に分類 AIエージェント 誤判定 失敗"),
     "dot-invoice-difference": ("sales office", "請求書の差額", "見積もり 見積り 照合 検算 経理 突き合わせ"),
     "ai-inspection-recheck-time": ("factory", "外観検査の人手", "費用対効果 製造業 検査 誤報 損益分岐点 人件費 計算機"),
     "hermes-stock-check": ("factory office work", "補充の判断", "在庫管理 発注 エージェント 定期実行"),
@@ -89,7 +89,7 @@ DETAILS = {
     "toe-ctr-zero-clicks": ("web", "検索順位とクリック", "SEO サーチコンソール アクセス解析 表示回数"),
     "toe-fix-worked-70percent": ("web work", "修正漏れの発見", "SEO 説明文 AI記事 要約"),
     "toe-own-visibility-10": ("web", "AI検索での同名混同", "AEO AI検索対策 引用 社名 自社 診断"),
-    "ai-failure-cases-own": ("work office", "失敗例の点検", "生成AI 導入 失敗事例 事務 自動化"),
+    "ai-failure-cases-own": ("work office", "失敗例の点検", "生成AI 導入 失敗事例 失敗例 事務作業 業務自動化 失敗した例 実録 失敗談 つまずき"),
     "batch-414-failure": ("work", "一括処理の失敗", "Claude 一括処理 バッチ エラー 失敗事例 クロード"),
     "toe-handoff-board": ("work office", "作業の引き継ぎ", "引継ぎ 引き継ぎ クロード コード 端末 共有 handoff.md テンプレート ひな形"),
     "ai-left-windows-open": ("work", "残った画面の確認", "AIエージェント ブラウザ 自動操作 後片付け"),
@@ -127,7 +127,8 @@ def enrich(articles: list[dict]) -> None:
         a.update(size=dimensions(a["hero"]), thumbnail=thumbnail(a["hero"]),
                  trial=keys.get(slug), evidence=evidence, topics=topics,
                  subject=TOPICS[topics[0]], short=short,
-                 keywords=" ".join(TOPICS[k] for k in topics) + " " + aliases,
+                 # 「事務・会議」に含まれる全記事を議事録の検索候補にはしない。
+                 keywords=aliases,
                  practice=prompts.get(slug))
         if a["practice"]:
             p = a["practice"]
@@ -183,8 +184,13 @@ def read_trials(by_slug: dict[str,dict]) -> dict[str,dict]:
         sample = next(row for row in data["runs"] if (
             (row["ai"], row["mode"], row["n"]) ==
             (("gemini", "image", 3) if key == "invoice" else ("claude", "short", 1))))
+        # 比べる回答例は同じモデル・同じ回の2条件を順序通りに取り出す。
+        pair = [next(run["out"] for run in data["runs"] if
+                     (run["ai"], run["n"], run["mode"]) == (sample["ai"], sample["n"], mode))
+                for mode in methods]
         result[key] = dict(data=data, article=by_slug[slug], count=count, summary=summary,
-                           methods=methods, sample=sample["out"],
+                           methods=methods, sample=sample["out"], pair=pair,
+                           pair_label=f'{MODELS[sample["ai"]]}・{sample["n"]}回目',
                            sample_label=f'{MODELS[sample["ai"]]}・{methods[sample["mode"]]}・{sample["n"]}回目')
     return result
 
@@ -221,3 +227,41 @@ def export_trials(trials: dict, folder: Path):
             for case in data["cases"]:
                 writer.writerow([case["id"],case["input"],case["answer"],case["why"],
                                  *(row["out"][case["id"]] for row in data["runs"])])
+
+# 名前が分からない読者のための言い換え。各組を「業務」「困りごと」などに分け、
+# すべての組がそろったときだけ、本文との語句一致とは区別して表示する。
+SEARCH_CONTEXTS = {
+    "articles/jissen-mitsumori-agent/": (
+        "見積依頼の仕分け", "見積 見つもり", "メール 依頼 返信 返事 引き合い 問い合わせ 仕分 振り分 整理"),
+    "articles/ai-meeting-decisions/": (
+        "会議での決定と保留", "会議 議事 メモ 打合せ 打ち合わせ", "決ま 決め 決定 確定 検討 保留 見送 承認 決議 宿題 持ち帰り"),
+    "articles/ai-invoice-duplicate-check/": (
+        "請求書の重複確認", "請求 伝票 インボイス", "重複 二重 二回 同じ ダブり ダブっ 重ねて すでに 登録済"),
+    "articles/ai-price-change-rounding/": (
+        "単価の端数処理", "単価 価格 値上 見積 改定 代金", "小数 小数点 端数 丸め 四捨五入 切り捨 切捨 切り上 切上 整数 半端 円未満"),
+    "articles/ai-order-change-mails/": (
+        "受注メールの変更と再送", "受注 発注 注文", "変更 追加 訂正 修正 取消 取り消 キャンセル 再送 二重 同じ 重複 数量"),
+    "pilot/": (
+        "自動化した仕事の稼働記録", "自動 稼働 バッチ 定時 定期 定期的 日次 毎日 毎朝 毎週 毎月 週次 月次", "動い 動か 起動 処理 実行 実施 運転 失敗 稼働 止ま 停止 完了 漏れ",
+        "記録 記録表 ログ 台帳 点検 確認 一覧 雛形 ひな形 テンプレ 書式 チェック 管理表 用紙"),
+    "roi/": (
+        "人の手間を含む費用対効果", "ai 導入 自動 投資 人件費", "見直 手間 手作業 確認 やり直 直す 人件費 手直 時間 作業費",
+        "費用 効果 得か お得 損 いくら 採算 元は取 元が取 元を取 回収 コスト プラス 割に合 黒字"),
+    "check/": (
+        "AIが自社を紹介するか", "ai", "うちの会社 会社 企業 うちの店 自社 社名 弊社 自分の店 自分のサイト",
+        "紹介 表示 引用 候補 出て 出る 出ます 出ない 検索 取り上げ 認識 触れ 見え 名前を挙"),
+    "faq/#faq-missing": (
+        "以前の記事・URLを探す", "古い 古く 旧 昔 以前 前の 過去 移転 移った 移り 移動先 引っ越 引越 リンク切れ 開けな 飛べな 見つから なくなっ",
+        "記事 リンク url アドレス ブックマーク ページ サイト"),
+    "lab/": (
+        "2つの回答の採点と比較", "ai 生成ai", "答え 回答 プロンプト 指示 頼み 聞き 質問 出力 命令",
+        "比較 比べ 見比べ 点数 採点 評価 どちら どっち 差を 違い"),
+    "articles/ad-results-per-cost-not-timing/": (
+        "広告費と獲得単価", "広告 宣伝", "比べ 比較 費用 効果 効率 申し込 申込 集客 獲得 成果"),
+    "articles/toe-handoff-board/": (
+        "作業を引き継ぐ", "引き継 引きつ 引継 申し送 再開 続き", "作業 仕事 会話 メモ ファイル 記録 端末 パソコン 担当者"),
+    "articles/hermes-stock-check/": (
+        "在庫の補充判断", "在庫 残り 残数", "仕入 補充 注文 買い足 発注 出庫"),
+    "articles/ai-inspection-recheck-time/": (
+        "外観検査の再確認", "外観 不良品 検品 検査", "人手 手間 時間 確認 見逃 誤検 出費 人件費 コスト 費用"),
+}

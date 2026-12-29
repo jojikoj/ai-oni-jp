@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import business, config, field, indexnow, link_check, pilot, results, seo
+from . import business, config, field, indexnow, link_check, moved, pilot, results, seo
 from .i18n import t as _t
 
 neon = None  # 新サイトは DB を使わない。記事の正本は content/articles/*.ja.md
@@ -1284,6 +1284,7 @@ class Builder:
             ctx = self._ctx(lang, depth=1, active="faq", path="faq/",
                             page_description=faq_meta.get("excerpt", ""))
             ctx["faqs"] = faqs
+            ctx["directory"] = moved.directory(articles)
             ctx["faq_title"] = faq_meta.get("title", _t("faq.title", lang))
             ctx["faq_excerpt"] = faq_meta.get("excerpt", "")
             ctx["jsonld"] = seo.build_jsonld(
