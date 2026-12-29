@@ -1,0 +1,51 @@
+{% macro photo(a, asset, eager=false, named=false) -%}
+  {% if a.hero %}
+  <img src="{{ (asset ~ 'static/img/' ~ a.hero) if a.hero_is_local else a.hero }}"
+       alt="{{ (a.hero_alt or a.title) if named else '' }}"
+       {% if a.size %}width="{{ a.size[0] }}" height="{{ a.size[1] }}"{% endif %}
+       loading="{{ 'eager' if eager else 'lazy' }}" decoding="async">
+  {% endif %}
+{%- endmacro %}
+
+{% macro meta(a) -%}
+  <span class="story-meta"><span class="evidence" data-evidence="{{ a.evidence }}">{{ a.evidence }}</span>
+  <time datetime="{{ a.date }}">{{ a.date|replace('-', '.') }}</time></span>
+{%- endmacro %}
+
+{% macro story(a, rel, asset, eager=false) %}
+  <a class="story-line" href="{{ rel }}articles/{{ a.slug }}/">
+    <div class="thumb">{{ photo(a,asset,eager) }}</div>
+    <div>{{ meta(a) }}<h3>{{ a.title }}</h3></div>
+  </a>
+{% endmacro %}
+
+{% macro compact(a,rel,asset) %}
+  <a class="short-story" href="{{ rel }}articles/{{ a.slug }}/">
+    <div class="thumb">{{ photo(a,asset) }}</div>
+    {{ meta(a) }}
+    <h3>{{ a.title }}</h3>
+  </a>
+{% endmacro %}
+
+{% macro quiz(q, key) %}
+  <div class="try-one" data-quiz="{{ key }}" data-right="{{ q.correct }}">
+    <p class="question" id="q-{{ key }}">{{ q.question }}</p>
+    <div role="group" aria-labelledby="q-{{ key }}" class="options">
+      {% for item in q.choices %}
+      <button type="button" aria-pressed="false" data-choice="{{ loop.index0 }}"><span aria-hidden="true">{{ 'ABCD'[loop.index0] }}</span>{{ item }}</button>
+      {% endfor %}
+    </div>
+    <div class="answer" role="status" aria-atomic="true" hidden>
+      <p><strong data-respond></strong> {{ q.reason }}</p>
+    </div>
+    <noscript><details><summary>答えを確認</summary>{{ q.choices[q.correct] }}。{{ q.reason }}</details></noscript>
+  </div>
+{% endmacro %}
+
+{% macro intro(eyebrow, title, desc, rel) %}
+  <header class="field-intro">
+    <p class="micro">{{ eyebrow }}</p>
+    <h1>{{ title }}</h1>
+    <p>{{ desc }}</p>
+  </header>
+{% endmacro %}

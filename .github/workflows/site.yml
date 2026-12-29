@@ -33,6 +33,8 @@ jobs:
         continue-on-error: true
         run: curl -fsS --max-time 20 https://ai-oni.jp/sitemap.xml -o data/prev_sitemap.xml || rm -f data/prev_sitemap.xml
       - name: サイトの生成
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: python -m aioni.build
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -41,6 +43,8 @@ jobs:
         uses: actions/deploy-pages@v4
       - name: 変わったページを検索エンジンに知らせる（IndexNow）
         continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
         run: |
           sleep 60
           python -m aioni.indexnow

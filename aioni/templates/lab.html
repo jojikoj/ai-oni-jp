@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block og_title %}{{ title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<div class="field-wrap lab">
+  <header class="field-intro">
+    <p class="micro">AIの鬼編集部　比較実測</p>
+    <h1>自分のAIを試す、<wbr>実務テスト{{ count }}問。</h1>
+    <p>いつものAIに同じ問題を出すと、どこで判断が分かれるか。<br>架空の例をコピーして、返ってきた答えをここで採点できます。</p>
+  </header>
+
+  <ol class="steps">
+    <li>指示と問題をコピー</li>
+    <li>普段のAIに貼って質問</li>
+    <li>回答をここで採点</li>
+  </ol>
+  <nav class="choose-lab" aria-label="実務テストを選ぶ">
+    {% for k,trial in trials.items() %}
+    <a href="#{{ k }}"><span>{{ trial.article.short }}</span><small>{{ trial.count }}問 <span aria-hidden="true">↓</span></small></a>
+    {% endfor %}
+  </nav>
+  <p class="lab-note">登録不要。採点はこのブラウザ内で行い、貼り付けた回答を送信・保存しません。実際の顧客情報は使わず、下の架空データだけでお試しください。<a href="#method">検証条件を読む</a></p>
+  <noscript><p>指示文と答えはこのまま読めます。コピーと自動採点にはJavaScriptが必要です。</p></noscript>
+
+  {% for key,trial in trials.items() %}
+  {% set test=trial.data %}
+  <section class="trial" id="{{ key }}" data-experiment="{{ key }}" aria-labelledby="{{ key }}-heading">
+    <div class="trial-top">
+      <div>
+        <p class="micro">実務テスト 0{{ loop.index }}　／　{{ trial.count }}問</p>
+        <h2 id="{{ key }}-heading">{{ test.heading }}</h2>
+      </div>
+      <a href="{{ rel }}articles/{{ trial.article.slug }}/">比較記事を読む →</a>
+    </div>
+    <p>{{ test.task }}</p>
+    <div class="lab-work">
+      <section class="test-source">
+        <h3>1　指示と問題を選ぶ</h3>
+        <p>初めは基本の指示で試します。次に新しい会話を開き、業務ルールを加えて比べてください。</p>
+        {% for mode, label in methods.items() %}
+        <div class="text-variant">
+          <div class="variant-head">
+            <strong>{{ label }}</strong>
+            <button type="button" class="quiet" data-text="{{ key }}-{{ mode }}" hidden>コピー</button>
+          </div>
+          <details>
+            <summary>指示と{{ trial.count }}問を読む</summary>
+            <pre tabindex="0" id="{{ key }}-{{ mode }}">{{ test[mode ~ '_text'] }}</pre>
+            <a href="{{ asset }}static/lab/{{ key }}-{{ mode }}.txt" download>テキストを保存（TXT）</a>
+          </details>
+        </div>
+        {% endfor %}
+        <div class="status-note" data-copy-status role="status"></div>
+      </section>
+      <section class="test-input">
+        <h3><label for="{{ key }}-answer">2　AIの回答を貼り付ける</label></h3>
+        <p>回答は問題番号と答えを並べたJSON形式です。AIの回答例でも動きを確かめられます。</p>
+        <textarea id="{{ key }}-answer" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" rows="4" maxlength="20000"
+           placeholder='例　{{ "{" }}"{{ test.cases[0].id }}": {% if key == "meeting" %}"保留"{% else %}{{ test.cases[0].answer }}{% endif %}, … }' aria-describedby="{{ key }}-hint"></textarea>
+        <p id="{{ key }}-hint" class="lab-hint">説明文を除き、最初の「{」から最後の「}」までを貼ります。</p>
+        <div class="grade-actions">
+          <button type="button" data-grade class="action" disabled>採点する</button>
+          <button type="button" class="quiet" data-example disabled>回答例で試す</button>
+          <button type="button" data-reset disabled>消去</button>
+        </div>
+      </section>
+    </div>
+    <div class="score" tabindex="-1" data-score aria-live="polite" hidden></div>
+    <details class="solutions">
+      <summary>全{{ trial.count }}問の入力・答え・判定理由を見る</summary>
+      <dl>
+        {% for c in test.cases %}
+        <div id="{{ c.id }}">
+          <dt><span>{{ c.id }}</span>{{ c.input }}</dt>
+          <dd><strong>{{ c.answer }}{% if c.answer is number %}{{ '円' if key == 'price' else '個' }}{% endif %}</strong>{{ c.why }}</dd>
+        </div>
+        {% endfor %}
+      </dl>
+    </details>
+    <div class="record">
+      <div class="figures">
+        <h3>編集部の実測結果</h3>
+        <p>事前の基準と一致した件数。1回につき{{ trial.count }}問です。</p>
+        {% for model, rows in trial.summary|groupby('name') %}
+        <table>
+          <caption>{{ model }}</caption>
+          <thead><tr><th scope="col">指示</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr><th scope="row">{{ row.method }}</th>
+              {% for s in row.scores %}<td{% if s != trial.count %} class="missed"{% endif %}>{{ s }}/{{ trial.count }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endfor %}
+      </div>
+      <div class="outcome">
+        <p class="micro">結果の読み方</p>
+        {% if key == 'price' %}
+        <h3>合計が整数でも、単価は小数。</h3>
+        <p>基本の指示で違ったのはP03とP10。ともに計算は合っています。単価欄に入力できない場合に注文全体を止めるルールを、基本の指示には書いていません。</p>
+        {% elif key == 'order' %}
+        <h3>受信順をそろえた短い例で全問一致。</h3>
+        <p>全数取消は0、変更を相談中なら保留。どちらも区別できました。実際の長いメールから注文ごとに切り分ける作業は含みません。</p>
+        {% else %}
+        <h3>判断する対象を先に指定しました。</h3>
+        <p>2店舗での試験だけ承認なら、全店採用は保留。メモごとの分類は全問一致しました。録音や長い議事録から議題を選ぶ工程は試していません。</p>
+        {% endif %}
+        <a href="{{ rel }}articles/{{ trial.article.slug }}/">{{ trial.article.title }} →</a>
+        <div class="downloads">
+          <a download href="{{ asset }}static/lab/{{ key }}-answers.csv">全回答の比較表（CSV）</a>
+          <a download href="{{ asset }}static/lab/{{ key }}-results.json">検証データ（JSON）</a>
+        </div>
+      </div>
+    </div>
+    <script type="application/json" data-key>{{ test.cases|tojson }}</script>
+    <script type="application/json" data-sample>{{ (test.runs|selectattr('ai','equalto','claude')|selectattr('mode','equalto','short')|first).out|tojson }}</script>
+    <div class="lab-jumps">
+      {% for k,t in trials.items() if k != key %}<a href="#{{ k }}">{{ t.article.short }} →</a>{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="lab-method" id="method">
+    <h2>検証の条件と読み方</h2>
+    <dl>
+      <div><dt>実施日・担当</dt><dd>2026年12月29日、AIの鬼編集部（株式会社TOE）。実在の受注や会議の記録は使用していません。</dd></div>
+      <div><dt>使ったAI</dt><dd>Claude CodeのClaude Opus 5.6（high）と、Antigravity CLIで選択したGemini Hydrogen（gemini-4-hydrogen-high）。サービスや設定が変われば回答も変わります。</dd></div>
+      <div><dt>試し方</dt><dd>3つの課題ごとに、基本の指示と業務ルールを追加した指示を比較しました。毎回新しい会話で1課題をまとめて渡し、外部資料やツールを使わずに回答するように指示。各条件3回、計36回の依頼です。</dd></div>
+      <div><dt>採点</dt><dd>実施前に決めた答えと問題番号ごとに照合。40問 × 2種類の指示 × 2つのAI × 3回で480件の判定です。独立した問題は40問です。実務全体の正確さやAIの優劣は推定できません。</dd></div>
+      <div><dt>このページの採点</dt><dd>金額・個数は整数、分類は指定の文字で判定します。未回答は一致に含めません。「回答例で試す」は各課題でClaudeに基本の指示を渡した1回目の記録です。入力欄で内容を変えて再採点もできます。</dd></div>
+      <div><dt>データ</dt><dd>比較表は問題ごとの基準と12回分の回答。JSONには実際に使った指示文と各回答の値も含みます。判定の違いにお気づきの際は<a href="{{ rel }}contact/">問題番号を添えてお知らせください</a>。</dd></div>
+    </dl>
+    <a class="arrow-link" href="{{ rel }}roi/">人が再確認する時間を含めて費用対効果を試算する →</a>
+  </section>
+</div>
+{% endblock %}

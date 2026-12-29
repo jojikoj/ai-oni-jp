@@ -1,205 +1,105 @@
 {% extends "base.html" %}
 {% from "macros.html" import visibility_checker %}
-{# トップだけ title_suffix が空。ブランド名を先頭に置いた完全形を組む。 #}
+{% from "field_macros.html" import story, compact, quiz, photo %}
 {% block title %}{{ home_title }}{% endblock %}
-{% block og_title %}{{ site_name }} — {{ site_tagline }}{% endblock %}
-
-{% macro sec_head(eyebrow, ja, more_href, more_label) %}
-<div class="sec-head">
-  <h2 class="sec-ja">{{ ja }}</h2>
-  {% if more_href %}<a class="sec-more" href="{{ more_href }}">{{ more_label }} →</a>{% endif %}
-</div>
-{% endmacro %}
-
-{% macro article_tile(a, rel, asset, size) %}
-<a class="atile {{ size }}" href="{{ rel }}articles/{{ a.slug }}/">
-  {% if a.hero %}
-  <span class="atile-media">
-    <img src="{{ asset }}static/img/{{ a.hero }}" alt="{{ a.title }}" loading="{{ 'eager' if size == 'lead' else 'lazy' }}">
-  </span>
-  {% endif %}
-  <span class="atile-body">
-    <span class="atile-meta">
-      <span class="pill">{{ a.category_name }}</span>
-      {% if a.date_display %}<time>{{ a.date_display }}</time>{% endif %}
-      <span class="dim">{{ a.read_min }}分</span>
-    </span>
-    <span class="atile-title">{{ a.title }}</span>
-    <span class="atile-excerpt">{{ a.excerpt }}</span>
-    <span class="card-link">続きを読む →</span>
-  </span>
-</a>
-{% endmacro %}
-
+{% block og_title %}{{ home_title }}{% endblock %}
 {% block content %}
-
-{#
-  ========================================================================
-  0. ヒーロー帯 — 高さ369px（指定）。背景画像は static/img/hero-bg.jpg。
-  2026-07-19: 実績4項目（27本／毎朝8:00／2媒体／0円）は削除。
-  コピーは config.HERO_COPY に1行ずつ入れる。改行位置は原稿どおりに保つ。
-  ========================================================================
-#}
-{#
-  h1 には業種語を必ず入れる（2026-07-30）。
-  以前は h1 が「語るより、動かす／鬼の仕事、隠さず報告」だけで、
-  指名検索「AIの鬼」の手がかりが h1 にゼロだった。
-  大きなコピーは視覚上の主役のまま残し、その上に小さくブランド行を重ねる。
-  2026-08-02: ブランド名の文字表示は削除し、業種語（HERO_BRAND_SUB）だけ残した。
-  hero_brand が空でも壊れないようにしてある。
-#}
-<section class="hero-band">
-  <div class="hero-band-inner">
-    <h1 class="hero-band-h1">
-      <span class="hero-band-brand">{% if hero_brand %}{{ hero_brand }}{% endif %}<span class="hero-band-brandsub">{{ hero_brand_sub }}</span></span>
-      <span class="hero-band-copy">
-        {%- for line in hero_copy %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor -%}
-      </span>
-    </h1>
-    {# サブコピーはPC/スマホで別文。CSS(.hero-band-sub-pc/-sp)で切り替える。 #}
-    <p class="hero-band-sub"><span class="hero-band-sub-pc">{{ hero_sub }}</span><span class="hero-band-sub-sp">{{ hero_sub_sp }}</span></p>
-  </div>
-</section>
-
-
-{#
-  ========================================================================
-  0b. AI可視性チェッカー — ヒーロー直下の実測ウィジェット。リード獲得の入口。
-  実体は macros.html の visibility_checker（専用ページ /check/ と共用）。
-  ここに直書きしていたが、同じものを2箇所に置くと文言と導線がズレるため
-  1本化した。文言の鉄則（AIの名前を出さない等）はマクロ側に書いてある。
-  ========================================================================
-#}
-<nav class="entry-paths" aria-label="目的から探す">
-  {% for url, label, hint in [
-    ('jissen/', '仕事を効率化したい', '見積メールの仕分けと返信案'),
-    ('shippai/', '失敗を防ぎたい', '実例と導入前の確認項目'),
-    ('roi/', '費用を回収できる？', '時間と費用を無料で計算'),
-    ('check/', 'AIに自社は出る？', '会社名で無料チェック')
-  ] %}
-  <a href="{{ rel }}{{ url }}"><strong>{{ label }} →</strong><span>{{ hint }}</span></a>
-  {% endfor %}
-</nav>
-
-{#
-  ========================================================================
-  3. 実践記録 — サイトの主役（指示書11章）。
-  記事数を多く見せるより、本当に読んでほしい記事を大きく見せる。
-  ========================================================================
-#}
-{% if practice %}
-<section class="block">
-  {{ sec_head('実践', '実践記録と練習問題', rel ~ 'articles/', 'すべて見る') }}
-  {% set featured = by_slug.get('jissen-mitsumori-agent', practice[0]) %}
-  <div class="atile-grid">
-    {{ article_tile(featured, rel, asset, 'lead') }}
-    {% set n_small = 6 if practice|length > 6 else (3 if practice|length > 3 else practice|length - 1) %}
-    {% for a in (practice|rejectattr('slug','equalto',featured.slug)|list)[:n_small] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
-  </div>
-</section>
-{% endif %}
-
-{#
-  ========================================================================
-  4. 今週のAI — 情報量ではなく選択力を見せる（指示書12章）。
-  600件から数件だけ選ぶ。件数の多さを価値として訴求しない。
-  ========================================================================
-#}
-
-{#
-  ========================================================================
-  5. AEO対策室 — AI検索対策の実務と独自調査（指示書13章）。
-  「必ず表示される」等の断定は書かない。測る・観測する立場を取る。
-  ========================================================================
-#}
-{{ visibility_checker(rel, diagnose_endpoint, turnstile_site_key, 'hero') }}
-{% if observation %}
-<section class="block">
-  {{ sec_head('対策', 'AEO対策室', rel ~ 'aeo/', 'すべて見る') }}
-  <div class="atile-grid">
-    {% for a in observation[:3] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
-  </div>
-</section>
-{% endif %}
-
-{#
-  ========================================================================
-  5b. AI解体新書 — 外部の研究・調査・事例を中小企業向けに読み解く解説。
-  一次記録ではないが本数の主力。実践・実測の「下の階層」として置く。
-  ========================================================================
-#}
-
-{#
-  ========================================================================
-  5b-2. 中の鬼 — 鬼の「中身」を軽く明かすコーナー。
-  正体（実測ラボ）の前に、人間くささ・ユーモアで距離を縮める。
-  ========================================================================
-#}
-{% if naka %}
-<section class="block naka-section">
-  {{ sec_head('中身', '中の鬼', rel ~ 'naka/', 'すべて見る') }}
-  <div class="atile-grid">
-    {# 3列の段に空きを出さない。3本未満は1本ずつ横長で、3本以上は3の倍数で出す。 #}
-    {% if naka|length < 3 %}
-    {% for a in naka %}{{ article_tile(a, rel, asset, 'lead') }}{% endfor %}
-    {% else %}
-    {% for a in naka[:(6 if naka|length >= 6 else 3)] %}{{ article_tile(a, rel, asset, '') }}{% endfor %}
-    {% endif %}
-  </div>
-</section>
-{% endif %}
-
-{#
-  ========================================================================
-  5c. 鬼の正体 — サービスの前に「誰が測っているのか」を明かす。
-  毎日AIを触り、測り続けている実体を見せて、相談への信頼をつくる。
-  ========================================================================
-#}
-<section class="block oni-section">
-  {{ sec_head('正体', '鬼の正体', '', '') }}
-  <div class="oni-identity">
-    <div class="oni-identity-media">
-      <img src="{{ asset }}static/img/oni-identity.jpg"
-           alt="AIの鬼 — 毎日AIを研究する実測ラボの主" loading="lazy">
-    </div>
-    <div class="oni-identity-body">
-      <p class="oni-lead">毎日、AIを触っている鬼がいる。</p>
-      <p>
-        「AIの鬼」は、話題や宣伝を並べるメディアではありません。
-        福岡のWeb制作・AI開発の会社、株式会社TOEが、
-        自社の仕事でAIを毎日動かして、実際に起きたことを書いています。
-      </p>
-      <p>
-        うまくいった方法も、空振りに終わった失敗も、そのまま記事にします。
-        編集部の練習問題では、公式発表を題材に架空のデータで試せる手順を紹介します。
-        <a href="{{ rel }}about/">誰が、どうやって書いているか</a>
-      </p>
+<section class="hero-band front-band">
+  <div class="field-wrap">
+    <p class="brand-line">{{ hero_brand_sub }}</p>
+    <h1><span>{{ hero_copy[0] }}</span><span>{{ hero_copy[1] }}</span></h1>
+    <p class="front-sub">見積もり、受注、議事録。<br class="small-only">実際の回答と、人が直したところを公開。</p>
+    <div class="front-actions">
+      <a class="go" href="{{ rel }}lab/">自分のAIを試す<span>40問</span></a>
+      <a href="{{ rel }}articles/">記事を探す <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
 
-{#
-  ========================================================================
-  6. サービス導線 — ここで初めて売る（指示書14章）。
-  3サービスを横並びにしない。AI研修・AI活用相談を主導線とする。
-  CTAは base.html で全ページ共通に出すため、ここでは呼ばない。
-  ========================================================================
-#}
+<div class="topic-strip">
+  <nav class="field-wrap" aria-label="仕事から記事を探す">
+    <strong>仕事から探す</strong>
+    {% for t in topics %}
+    <a href="{{ rel }}articles/?topic={{ t.id }}">{{ t.name }}<small>{{ t.count }}</small></a>
+    {% endfor %}
+  </nav>
+</div>
 
+<div class="field-wrap">
+  {% if recent %}
+  <a class="fresh-mobile" href="{{ rel }}articles/{{ recent[0].slug }}/">
+    <span>新着 <time datetime="{{ recent[0].date }}">{{ recent[0].date[5:]|replace('-', '.') }}</time></span>
+    <strong>{{ recent[0].title }}</strong>
+  </a>
+  {% endif %}
+  <div class="front-top">
+    <section class="lead-test">
+      <div class="lead-tag"><span>実務テストから1問</span><span>価格改定</span></div>
+      <h2>合計は4,648円。<br>このまま登録できる？</h2>
+      <div class="receipt" aria-label="架空の注文。830円の商品を12パーセント値上げして5袋販売">
+        <div>旧単価<b>830<small>円</small></b></div><span aria-hidden="true">×</span>
+        <div>値上げ後<b>1.12<small>倍</small></b></div><span aria-hidden="true">×</span>
+        <div>数量<b>5<small>袋</small></b></div><span aria-hidden="true">＝</span>
+        <div>合計<b>4,648<small>円</small></b></div>
+      </div>
+      {{ quiz({'question':'単価欄は整数のみ。端数の丸め方は未定です。','choices':['合計額で登録','保留して確認'],'correct':1,'reason':'1袋は929.6円。5袋の合計に端数が出なくても、単価を登録できません。基本の指示ではClaudeもGeminiも金額を返しました。'},'price') }}
+      <a href="{{ rel }}articles/ai-price-change-rounding/" class="arrow-link">2つのAIの回答を比べる <span aria-hidden="true">→</span></a>
+    </section>
+    <section class="recent">
+      <div class="line-head">
+        <h2>新着記事</h2>
+        <a href="{{ rel }}articles/">記事一覧 <span aria-hidden="true">→</span></a>
+      </div>
+      {% for a in recent %}{{ story(a,rel,asset,loop.index == 1) }}{% endfor %}
+    </section>
+  </div>
 
-{#
-  ========================================================================
-  6b. 同じ鬼が作っている媒体（2026-09-24）
-  「鬼の正体」で何をやっている会社かを明かした直後に、実際に動かしている
-  他の媒体を見せる。リンク先はトップではなく下層（締切一覧・県別）にする。
-  フッターの相互リンクは増やさない。ここは本文領域の導線。
-  ========================================================================
-#}
+  <section class="reading-block front-trials">
+    <div class="line-head">
+      <h2>同じ問題を、2つのAIに。</h2>
+      <a href="{{ rel }}lab/">40問を試す <span aria-hidden="true">→</span></a>
+    </div>
+    <p>架空の業務をClaudeとGeminiに3回ずつ依頼。指示を変えた結果と、実際の回答を公開しています。</p>
+    <div class="three-up">
+      {% for k,trial in trials.items() %}
+      <section class="trial-story">
+        <div class="trial-label"><span>比較実測</span> {{ trial.count }}問</div>
+        <h3><a href="{{ rel }}articles/{{ trial.article.slug }}/">{{ trial.article.short }}</a></h3>
+        <p>{{ {'price':'5袋で端数が消えたとき、単価の入力ルールで答えが変わりました。','order':'変更、再送、分納。注文数が0個の行と保留の行を分けました。','meeting':'試験だけ承認された案を、全店での採用と区別できるか確かめました。'}[k] }}</p>
+        <div class="duo"><a href="{{ rel }}articles/{{ trial.article.slug }}/">結果を読む</a><a href="{{ rel }}lab/#{{ k }}">{{ trial.count }}問を試す →</a></div>
+      </section>
+      {% endfor %}
+    </div>
+  </section>
 
-{#
-  ========================================================================
-  7. 資料 — 集約データはここまで下げる。主役にしない（指示書19章）。
-  ========================================================================
-#}
+  <section class="reading-block">
+    <div class="line-head">
+      <h2>失敗の鬼</h2>
+      <a href="{{ rel }}shippai/">失敗事例の一覧 <span aria-hidden="true">→</span></a>
+    </div>
+    <p>株式会社TOEで実際に起きたこと。どの確認が抜け、どう直したかを追います。</p>
+    <a class="arrow-link checklist-jump" href="{{ rel }}pilot/">12件の失敗から作った点検表を使う →</a>
+    <div class="three-up">{% for a in failures %}{{ compact(a,rel,asset) }}{% endfor %}</div>
+  </section>
 
+  <section class="reading-block tools-front">
+    <div class="tool-brief">
+      <p class="micro">無料の計算機</p>
+      <h2>確認に何分かかると、<br>元が取れなくなる？</h2>
+      <p>人がやり直す件数と確認にかかる時間を入れて、毎月どれだけ時間が浮くかを試算できます。</p>
+      <a href="{{ rel }}roi/" class="arrow-link">AI導入の費用対効果を計算する →</a>
+    </div>
+    {{ visibility_checker(rel, diagnose_endpoint, turnstile_site_key, 'hero') }}
+  </section>
+
+  <section class="identity">
+    <img src="{{ asset }}static/img/oni-identity.jpg" alt="AIの鬼のシンボル" loading="lazy" width="832" height="1024">
+    <div>
+      <p class="micro">鬼の正体</p>
+      <h2>福岡の制作会社で、AIを使う日々。</h2>
+      <p>「AIの鬼」は、福岡市でWeb制作とAI開発を行う株式会社TOEが運営しています。自社の業務記録と、架空のデータで試した比較実測、読者向けの練習問題を区別して掲載します。</p>
+      <a class="arrow-link" href="{{ rel }}about/">運営者と記事の作り方 →</a>
+    </div>
+  </section>
+</div>
 {% endblock %}

@@ -31,6 +31,12 @@
 
     <div class="ad-block" id="howmade">
       <h2>記事の作り方</h2>
+      <p class="ad-lead">記事の見出しの上に、どのように確かめた内容かを表示しています。</p>
+      <div class="policy-links">
+        <a href="{{ rel }}shippai/"><strong>自社の記録</strong>実際の失敗を、作業記録と照合して振り返ります。</a>
+        <a href="{{ rel }}lab/"><strong>比較実測</strong>同じ問題と指示文を使い、AIの回答を手元で確かめられます。</a>
+        <a href="{{ rel }}articles/dot-invoice-difference/"><strong>練習問題・試算</strong>架空の伝票や数字を使い、判断の手順を練習します。</a>
+      </div>
       <ul class="ad-list">
         {% for p in about_howmade %}<li>{{ p }}</li>{% endfor %}
       </ul>
@@ -38,6 +44,7 @@
 
     <div class="ad-block">
       <h2>{{ t('about.policy') }}</h2>
+      <p class="ad-lead"><a class="arrow-link" href="{{ rel }}contact/?service=correction">記事の訂正を依頼する →</a></p>
       <ul class="ad-list">
         {% for p in about_policy %}<li>{{ p }}</li>{% endfor %}
       </ul>

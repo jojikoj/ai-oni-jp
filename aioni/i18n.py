@@ -18,7 +18,7 @@ STRINGS = {
     "nav.group_archive": {"ja": "資料", "en": "Archive"},
     "nav.news": {"ja": "ニュース", "en": "News"},
     "nav.papers": {"ja": "研究動向", "en": "Research"},
-    "nav.articles": {"ja": "実践記録", "en": "Field Notes"},
+    "nav.articles": {"ja": "記事一覧", "en": "Field Notes"},
 
     "hero.cta_news": {"ja": "最新ニュースを見る", "en": "Latest news"},
 
@@ -71,8 +71,8 @@ STRINGS = {
     "check.title": {"ja": "AI検索に自社は出る？ 会社名で無料チェック",
                     "en": "How AI describes your company"},
     "check.subtitle": {
-        "ja": "会社名を入れると、生成AIが御社をどう認識しているかをその場で実測します。"
-              "根拠にしたサイトまで表示するので、自社の発信が届いているかを自分の目で確認できます。",
+        "ja": "会社名とサービス名から、生成AIの回答例と参照先を調べます。"
+              "同名の会社と混ざっていないか、公式サイトが参照されているかを無料で確認できます。",
         "en": "Measure how generative AI describes your company, and which sources it relies on."},
     "nav.check": {"ja": "AI検索チェック", "en": "AI visibility check"},
 
@@ -89,7 +89,7 @@ STRINGS = {
 
     "about.title": {"ja": "運営者・記事の作り方", "en": "About us"},
     "about.subtitle": {
-        "ja": "AIの鬼は、株式会社TOEが自社の仕事でAIを動かして実際に起きたことを記録しているメディアです。誰が、どうやって書いているかをここに書いています。",
+        "ja": "福岡市の株式会社TOEが運営する「AIの鬼」の編集方針。自社の業務記録と比較実測、練習問題の違い、執筆者、AIの利用範囲、訂正方法を説明します。",
         "en": "AIoni is an AI news aggregation media operated by TOE Inc."},
     "about.identity": {"ja": "この「AIの鬼」について（同名の他アカウントとの区別）",
                        "en": "About this AIの鬼 (and who we are not)"},
@@ -161,9 +161,9 @@ STRINGS = {
     "nav.search": {"ja": "検索", "en": "Search"},
 
     "search.title": {"ja": "サイト内検索", "en": "Search"},
-    "search.subtitle": {"ja": "実践記録と無料ツールを検索します。",
+    "search.subtitle": {"ja": "記事の本文、確認問題、無料ツールを検索できます。",
                         "en": "Search across news, research, and field notes."},
-    "search.placeholder": {"ja": "キーワードを入力（例: 生成AI、RAG、GPT）",
+    "search.placeholder": {"ja": "例　見積もり　チタン",
                            "en": "Type a keyword (e.g. RAG, GPT, agents)"},
     "search.prompt": {"ja": "キーワードを入力してください。", "en": "Enter a keyword to search."},
     "search.loading": {"ja": "読み込み中…", "en": "Loading…"},

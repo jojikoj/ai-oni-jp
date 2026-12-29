@@ -11,6 +11,13 @@
 </section>
 <section class="section">
   <div class="wrap faq-wrap">
+    <nav class="faq-jump" aria-label="よく使われるページ">
+      <a href="{{ rel }}lab/">40問を試す</a>
+      <a href="{{ rel }}pilot/">点検表を使う</a>
+      <a href="{{ rel }}check/">AI検索を調べる</a>
+      <a href="{{ rel }}about/">編集方針</a>
+      <a href="{{ rel }}contact/?service=correction">訂正の連絡</a>
+    </nav>
     {% for f in faqs %}
     <details class="faq-item"{% if loop.first %} open{% endif %}>
       <summary><span class="faq-q">{{ f.q }}</span></summary>

@@ -1,86 +1,100 @@
 {% extends "base.html" %}
-{% from "macros.html" import service_banner, article_card %}
-{# <title> は検索結果で切られる長さ（全角32字＋サイト名）に丸めたものを使う。
-   h1・OGP は article.title の全文のまま（読者には省略せず見せる）。 #}
+{% from "macros.html" import service_banner %}
+{% from "field_macros.html" import photo,compact,quiz %}
 {% block title %}{{ article.seo_title or article.title }}{% endblock %}
 {% block og_title %}{{ article.title }} · {{ site_name }}{% endblock %}
-
 {% block content %}
 <article class="article">
-  {#
-    記事上部に、一覧のサムネイルと同じ写真を大きく共通表示する。
-    hero は build.py で全記事に必ず付与される（明示指定 or カテゴリ別の既定）。
-  #}
-  {% if article.hero %}
-  <div class="wrap article-cover{% if article.editorial %} editorial-cover{% endif %}">
-    <img src="{{ (asset ~ 'static/img/' ~ article.hero) if article.hero_is_local else article.hero }}"
-         alt="{{ article.hero_alt or article.title }}" loading="eager">
-    {% if article.hero_credit %}
-    <p class="article-cover-credit">
-      {%- if article.hero_source and article.hero_source.startswith('https://') -%}
-      写真　<a href="{{ article.hero_source }}" target="_blank" rel="noopener">{{ article.hero_credit }}</a>／Pexels
-      {%- else -%}
-      イラスト　{{ article.hero_credit }}
-      {%- endif -%}
-    </p>
-    {% endif %}
-  </div>
-  {% endif %}
-  <header class="article-hero">
-    <div class="wrap article-hero-inner">
-      {% if article.tag %}<a class="pill accent" href="{{ rel }}{{ article.category }}/">{{ article.tag }} →</a>{% endif %}
-      <h1>{{ article.title }}</h1>
-      {% if article.excerpt %}<p class="article-lead">{{ article.excerpt }}</p>{% endif %}
-      <div class="article-meta">
-        {% if article.editorial %}<span>AIの鬼編集部　練習問題</span>{% elif article.author %}<span>文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a></span>{% endif %}
-        {% if article.date_display %}<time datetime="{{ article.date }}">公開 {{ article.date_display }}</time>{% endif %}
-        {% if article.updated and article.updated != article.date %}<time datetime="{{ article.updated }}">更新 {{ article.updated_display }}</time>{% endif %}
+  <div class="field-wrap reading-frame">
+    <nav class="reading-path" aria-label="パンくず">
+      <a href="{{ home_url }}">ホーム</a><span aria-hidden="true">/</span>
+      {% if article.category %}<a href="{{ rel }}{{ article.category }}/">{{ article.category_name }}</a>
+      {% else %}<a href="{{ rel }}articles/">記事一覧</a>{% endif %}
+      <span aria-hidden="true">/</span><span aria-current="page">{{ article.short }}</span>
+    </nav>
+    <header class="reading-head">
+      <div>
+        <div class="story-meta">
+          <span class="evidence" data-evidence="{{ article.evidence }}">{{ article.evidence }}</span>
+          <a href="{{ rel }}articles/?topic={{ article.topics[0] }}">{{ article.subject }}</a><span>約{{ article.read_min }}分</span>
+        </div>
+        <h1>{{ article.title }}</h1>
+        {% if article.excerpt %}<p class="dek">{{ article.excerpt }}</p>{% endif %}
+        <div class="byline">
+          <a href="{{ rel }}about/#{{ 'howmade' if article.editorial else 'author' }}" rel="author">{{ article.author }}</a>
+          <time datetime="{{ article.date }}">公開 {{ article.date|replace('-', '.') }}</time>
+          {% if article.updated != article.date %}<time datetime="{{ article.updated }}">更新 {{ article.updated|replace('-', '.') }}</time>{% endif %}
+        </div>
+      </div>
+      {% if article.hero %}
+      <figure class="reading-figure">
+        {{ photo(article,asset,true,true) }}
+        {% if article.hero_credit %}
+        <figcaption>{% if article.hero_source and article.hero_source.startswith('https://') %}写真　<a href="{{ article.hero_source }}" target="_blank" rel="noopener">{{ article.hero_credit }}</a>／Pexels{% else %}イラスト　{{ article.hero_credit }}{% endif %}</figcaption>
+        {% endif %}
+      </figure>
+      {% endif %}
+    </header>
+
+    <div class="reading-columns">
+      <nav class="reading-toc" aria-label="記事の目次">
+        <details open>
+          <summary>この記事の目次</summary>
+          <ol>
+          {% for id,label in article.toc %}
+            <li><a href="#{{ id }}">{{ label }}</a></li>
+          {% endfor %}
+          {% if article.practice %}<li><a href="#exercise">確認問題を解く</a></li>{% endif %}
+          </ol>
+        </details>
+        {% if article.trial %}<a class="action test-link" href="{{ rel }}lab/#{{ article.trial }}">同じ問題を試す →</a>{% endif %}
+      </nav>
+
+      <div class="read-main">
+        <div class="article-body prose editorial">
+          {% if article.slug == 'ai-inspection-recheck-time' %}
+            {% set intro, marker, rest = article.html.partition('<p>[CALCULATOR]</p>') %}
+            {{ intro|safe }}
+            {% include 'recheck.html' %}
+            {{ rest|safe }}
+          {% else %}
+            {{ article.html|safe }}
+          {% endif %}
+          {% if show_roi %}<p><a href="{{ rel }}roi/">人が確認する時間を含めて、AI導入の費用対効果を計算する →</a></p>{% endif %}
+        </div>
+        {% if article.practice %}
+        <section class="mini-quiz" id="exercise">
+          <h2>確認問題</h2>
+          {{ quiz(article.practice,article.slug) }}
+        </section>
+        {% endif %}
+        {% if article.trial %}
+        <aside class="after-article">
+          <h2>この検証を手元のAIで試す</h2>
+          <p>検証に使った指示文と入力例をコピーできます。回答を貼り付けると、基準と違う行とその理由が分かります。</p>
+          <a class="action" href="{{ rel }}lab/#{{ article.trial }}">{{ article.short }}を試す →</a>
+        </aside>
+        {% endif %}
+        <aside class="read-note" aria-label="この記事について">
+          <strong>{{ article.author }}（株式会社TOE）</strong>
+          {% if article.trial %}<p>編集部が架空のデータを使い、2つのAIから得た実際の回答を比較しました。下書きと照合にもAIを使っています。</p>
+          {% elif article.editorial %}<p>{% if article.evidence == '試算例' %}編集部がAIを活用して作成した試算です。{% else %}公式発表を題材に、編集部がAIを活用して作成した練習問題です。{% endif %}例題のデータは架空です。</p>
+          {% elif article.evidence == '模擬実験' %}<p>株式会社TOEの代表がペンネームで執筆。架空の依頼文を使い、処理した結果を記録しました。</p>
+          {% else %}<p>株式会社TOEの代表のペンネームです。自社の作業記録をもとに、関係者の特定を避けるため一部の細部を変えています。</p>{% endif %}
+          <div><a href="{{ rel }}about/#howmade">記事の作り方</a>
+          <a href="{{ rel }}contact/?service=correction">訂正のご連絡</a>
+          <button type="button" data-copy-link hidden>この記事のリンクをコピー</button></div>
+        </aside>
       </div>
     </div>
-  </header>
-  <div class="wrap article-body prose{% if article.editorial %} editorial{% endif %}">
-    {% if article.slug == 'ai-inspection-recheck-time' %}
-      {% set intro, marker, rest = article.html.partition('<p>[CALCULATOR]</p>') %}
-      {{ intro|safe }}
-      {% include 'recheck.html' %}
-      {{ rest|safe }}
-    {% else %}
-      {{ article.html|safe }}
-    {% endif %}
-    {% if show_roi %}<p><a href="{{ rel }}roi/">人が確認する時間を含めて、AI導入の費用対効果を計算する →</a></p>{% endif %}
-    <button type="button" class="btn btn-ghost" data-copy-link hidden>この記事のリンクをコピー</button>
-  </div>
-  {# 書いた人と書き方。誰が・どうやって書いたかを記事ごとに示す。 #}
-  <div class="wrap">
-    <aside class="author-box" aria-label="この記事について">
-      {% if article.editorial %}
-      <p class="author-box-name">AIの鬼編集部（株式会社TOE）</p>
-      <p class="author-box-note">{% if article.slug == "ai-inspection-recheck-time" %}検査の人手を比較するため、編集部がAIを活用して作成した計算例です。{% else %}公式発表をもとにAIを活用して作成した練習問題です。{% endif %}例題には架空のデータを使っています。<a href="{{ rel }}about/#howmade">記事の作り方 →</a></p>
-      {% else %}
-      <p class="author-box-name">文：<a href="{{ rel }}about/#author" rel="author">{{ article.author }}</a>（株式会社TOE 代表のペンネーム）</p>
-      <p class="author-box-note">株式会社TOEが自社の仕事でAIを動かした作業記録をもとに書いています。お客さんが特定されないよう、実際の出来事を書く記事では業種・数字・やり取りの細部を変えています。<a href="{{ rel }}about/#howmade">記事の作り方 →</a></p>
-      {% endif %}
-    </aside>
-  </div>
-  {# 読み終えた人が次に読むもの。関連が見つからない記事には出さない
-     （無関係なものを「関連記事」として並べない）。
-     相談バナーより先に置く。まだ読みたい人を問い合わせで遮らないため。 #}
-  {% if related %}
-  <section class="wrap section article-related">
-    <h2 class="section-title">あわせて読む</h2>
-    <div class="grid grid-articles">
-      {% for a in related %}{{ article_card(a, lang, t, rel) }}{% endfor %}
-    </div>
-  </section>
-  {% endif %}
 
-  {# 本文を読み終えた直後に置く。一覧へ戻るボタンより前でないと、
-     読み終えた人がそのまま離脱してしまう。 #}
-  <div class="wrap">
-    {{ service_banner(cta, cta_kind, rel, article.slug) }}
-  </div>
-  <div class="wrap article-foot">
-    <a class="btn btn-ghost" href="{{ rel }}articles/">← {{ t('articles.back') }}</a>
+    {% if related %}
+    <section class="reading-block article-related">
+      <div class="line-head"><h2>あわせて読みたい</h2><a href="{{ rel }}articles/">記事一覧 →</a></div>
+      <div class="three-up">{% for a in related[:3] %}{{ compact(a,rel,asset) }}{% endfor %}</div>
+    </section>
+    {% endif %}
+    {{ service_banner(cta,cta_kind,rel,article.slug) }}
   </div>
 </article>
 {% endblock %}

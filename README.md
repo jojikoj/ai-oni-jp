@@ -6,3 +6,24 @@
 - `python -m aioni.build` で `dist/` に静的サイトを作る。main に push すると GitHub Actions が作って GitHub Pages に公開し、IndexNow で変わったページを知らせる
 - 公開日（`date:`）を先の日付にした記事は、その日の朝 6:05（JST）の定時ビルドで出る
 - 2026年12月に ai-oni.com から引っ越した。作業記録で確かめられた記事だけを持ってきて、AIの一般論の記事とニュース要約は持ってきていない
+
+## 記事・実務テストの管理
+
+- 記事は通常どおり本文とメタデータを `content/articles/` に追加する。既存の見出しへのリンクは変更しない。仕事別ラベルは題名と抜粋から仮分類し、必要に応じて `aioni/field.py` の `DETAILS` で指定できる。
+- 確認問題を加える場合は `content/practice.json` に記事のスラッグと選択肢、正答の位置（0から）、理由を登録する。実際に測ったこと、編集部の練習問題、架空例を用いた試算を区別する。
+- 実務テストの正本は `content/experiments/` のJSON。指示文、編集部の基準、AIから返った値を保存する。採点、結果表と配布用CSVは同じデータを使う。比較に使った例と判定基準は後から書き換えない。
+- 業務自動化の点検表は `content/pilot.json` から画面と空欄CSVを生成する。先頭の番号は失敗事例の記事の番号。
+- 比較結果に含めないものは個人情報、利用者の実データ、CLIの履歴や内部ID、環境変数。検証用の架空データに限る。
+
+## ローカルでの確認
+
+```sh
+python -m pip install -r requirements.txt
+python -m aioni.build
+python tests/site.py
+python tests/field_site.py
+python tests/indexnow_test.py
+node --test tests/*.cjs
+```
+
+公開処理は既存のGitHub Pagesを使用。IndexNowの所有確認用の値はActionsの `INDEXNOW_KEY` から生成時と通知時に受け取る。通常のローカル確認には不要。未設定なら確認ファイルを出力しない。`python -m aioni.indexnow --dry` は送信しない。通知の受理と検索結果への掲載は別に確認する。
