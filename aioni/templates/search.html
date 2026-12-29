@@ -6,7 +6,7 @@
   <header class="field-intro">
     <p class="micro">AIの鬼</p>
     <h1>{{ t('search.title') }}</h1>
-    <p>{{ t('search.subtitle') }} 空白を挟むと、両方の言葉を含む記事に絞れます。</p>
+    <p>{{ t('search.subtitle') }} 複数の言葉を空白で区切ると、すべてを含むものに絞れます。</p>
   </header>
   <form class="find-form" role="search" action="{{ rel }}search/" method="get">
     <input type="search" id="q" name="q" maxlength="120" autocomplete="off"
@@ -14,7 +14,7 @@
     <button type="submit" class="action">検索</button>
   </form>
   <div class="search-examples">
-    <span>検索例</span>{% for term in ['見積もり','請求書','端数','Ti-6Al-4V','再確認','失敗事例'] %}<a href="?q={{ term|urlencode }}">{{ term }}</a>{% endfor %}
+    <span>検索例</span>{% for term in ['見積もり','請求書','端数','Ti-6Al-4V','再確認','失敗事例','AI検索'] %}<a href="?q={{ term|urlencode }}">{{ term }}</a>{% endfor %}
   </div>
   <p class="search-status" id="search-status" role="status"></p>
   <div id="search-results"></div>

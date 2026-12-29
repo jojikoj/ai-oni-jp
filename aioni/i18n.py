@@ -161,7 +161,7 @@ STRINGS = {
     "nav.search": {"ja": "検索", "en": "Search"},
 
     "search.title": {"ja": "サイト内検索", "en": "Search"},
-    "search.subtitle": {"ja": "記事の本文、確認問題、無料ツールを検索できます。",
+    "search.subtitle": {"ja": "記事の本文、確認問題、無料ツール、よくある質問を検索できます。",
                         "en": "Search across news, research, and field notes."},
     "search.placeholder": {"ja": "例　見積もり　チタン",
                            "en": "Type a keyword (e.g. RAG, GPT, agents)"},

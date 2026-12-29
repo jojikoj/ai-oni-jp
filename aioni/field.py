@@ -83,7 +83,7 @@ DETAILS = {
     "chatgpt-mac-chart-check": ("office", "グラフの検算", "グラフ 集計 Excel 棒グラフ チャットGPT"),
     "astra-video-error-log": ("web office", "不具合の報告", "フォーム 動画 エラー チャットGPT"),
     "devin-reject-file-edits": ("web work", "修正の取り消し", "原稿 編集 変更 差分 比較"),
-    "ad-results-per-cost-not-timing": ("web", "広告の費用対効果", "申込 広告 営業 集客 CPA 提案書"),
+    "ad-results-per-cost-not-timing": ("web", "広告の費用対効果", "申込 広告 営業 集客 CPA 提案書 マーケティング 計算機 獲得単価"),
     "sns-crosspost-only-one-published": ("web work", "SNS投稿の確認", "広報 自動投稿 予約投稿"),
     "php-emergency-closed-wrong-way": ("web work", "サイトの緊急停止", "WordPress ホームページ 保守 停止"),
     "toe-ctr-zero-clicks": ("web", "検索順位とクリック", "SEO サーチコンソール アクセス解析 表示回数"),
@@ -91,7 +91,7 @@ DETAILS = {
     "toe-own-visibility-10": ("web", "AI検索での同名混同", "AEO AI検索対策 引用 社名 自社 診断"),
     "ai-failure-cases-own": ("work office", "失敗例の点検", "生成AI 導入 失敗事例 事務 自動化"),
     "batch-414-failure": ("work", "一括処理の失敗", "Claude 一括処理 バッチ エラー 失敗事例 クロード"),
-    "toe-handoff-board": ("work office", "作業の引き継ぎ", "引継ぎ 引き継ぎ クロード コード 端末 共有"),
+    "toe-handoff-board": ("work office", "作業の引き継ぎ", "引継ぎ 引き継ぎ クロード コード 端末 共有 handoff.md テンプレート ひな形"),
     "ai-left-windows-open": ("work", "残った画面の確認", "AIエージェント ブラウザ 自動操作 後片付け"),
     "monitoring-old-browser": ("work web", "自動点検の見直し", "ブラウザ 通知 監視 エラー"),
 }

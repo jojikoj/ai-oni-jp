@@ -491,7 +491,12 @@ def load_faq(lang: str) -> tuple[dict, list[dict]]:
         if line.startswith("Q:"):
             q = line[2:].strip()
         elif line.startswith("A:") and q:
-            faqs.append({"q": q, "a": line[2:].strip()})
+            slug = re.search(r"\s*\{#([a-z][a-z0-9-]*)\}$", q)
+            anchor = "faq-" + (slug.group(1) if slug else str(len(faqs)+1))
+            if any(row["id"] == anchor for row in faqs):
+                raise ValueError(f"FAQのリンクが重複しています {anchor}")
+            faqs.append({"id": anchor, "q": q[:slug.start()] if slug else q,
+                         "a": line[2:].strip()})
             q = None
     return meta, faqs
 
@@ -1293,9 +1298,16 @@ class Builder:
         self.noindex_paths[lang].add("search/")
         for a in articles:
             text = article_plain_text(a["html"])
-            a["plain"] = text.replace("[CALCULATOR]", "再確認にかかる時間の計算機 " +
-                self._url_for(lang, f"articles/{a['slug']}/#recheck-calc"))
-        self.search_json = seo.build_search_index(lang, [], [], newest)
+            for slug, marker, title, anchor in [
+                ("ai-inspection-recheck-time", "CALCULATOR", "再確認にかかる時間の計算機", "recheck-calc"),
+                ("ad-results-per-cost-not-timing", "ADCOMPARE", "広告費1万円あたりの申込数と1件の広告費の計算機", "ad-compare"),
+            ]:
+                if a["slug"] == slug:
+                    if a["html"].count(f"<p>[{marker}]</p>") != 1:
+                        raise ValueError(f"{slug} の段落 [{marker}] が1件ではありません")
+                    text = text.replace(f"[{marker}]", title + " " + self._url_for(lang, f"articles/{slug}/#{anchor}"))
+            a["plain"] = text
+        self.search_json = seo.build_search_index(lang, [], [], newest, faqs)
         ctx["search_version"] = hashlib.sha256(self.search_json.encode()).hexdigest()[:12]
         self._write(lang, "search", self.env.get_template("search.html").render(**ctx))
 

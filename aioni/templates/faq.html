@@ -15,14 +15,37 @@
       <a href="{{ rel }}lab/">56問を試す</a>
       <a href="{{ rel }}lab/results/">AIの回答を比べる</a>
       <a href="{{ rel }}pilot/">点検表を使う</a>
-      <a href="{{ rel }}check/">AI検索を調べる</a>
+      <a href="{{ rel }}check/">会社名で診断する</a>
+      <a href="{{ rel }}check/#link-check">AIの回答リンクを比べる</a>
       <a href="{{ rel }}about/">編集方針</a>
       <a href="{{ rel }}contact/?service=correction">訂正の連絡</a>
     </nav>
+    {% set more = {
+      "faq-about": ["about/", "運営者と編集方針"],
+      "faq-missing": ["search/", "記事の本文を検索する"],
+      "faq-use": ["lab/", "実務テストに進む"],
+      "faq-invoice": ["lab/#trace", "請求番号の追試をする"],
+      "faq-pilot": ["pilot/", "業務自動化の点検表を使う"],
+      "faq-perfect": ["lab/results/", "判定が分かれた問題と全回答を見る"],
+      "faq-evidence": ["about/#howmade", "記事の作り方を読む"],
+      "faq-visibility": ["check/#link-check", "AIの回答リンクを比べる"],
+      "faq-scores": ["articles/toe-own-visibility-10/#by-question", "当サイトで行った検索の結果を読む"],
+      "faq-authors": ["about/#author", "著者について"],
+      "faq-frequency": ["articles/", "新しい記事から読む"],
+      "faq-move": ["", "現在の公式サイトのトップへ"],
+      "faq-name": ["articles/toe-own-visibility-10/#name-only", "サイト名だけで検索した記録"],
+      "faq-correct": ["contact/?service=correction", "記事の誤りを知らせる"],
+      "faq-develop": ["contact/", "お問い合わせへ"]
+    } %}
     {% for f in faqs %}
-    <details class="faq-item"{% if loop.first %} open{% endif %}>
+    <details id="{{ f.id }}" class="faq-item"{% if loop.first %} open{% endif %}>
       <summary><span class="faq-q">{{ f.q }}</span></summary>
-      <div class="faq-a"><p>{{ f.a }}</p></div>
+      <div class="faq-a">
+        <p>{{ f.a }}</p>
+        {% if f.id in more %}
+        <a class="arrow-link" href="{{ rel }}{{ more[f.id][0] }}">{{ more[f.id][1] }} <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </div>
     </details>
     {% endfor %}
   </div>

@@ -16,7 +16,25 @@ idx = json.loads((root / "static/search-ja.json").read_text())
 by_url = {"/" + el["u"]: el for el in idx}
 assert "/lab/" in pages and "/lab/" in by_url
 assert "/search/" not in pages
+ad = (root / "articles/ad-results-per-cost-not-timing/index.html").read_text()
+handoff = (root / "articles/toe-handoff-board/index.html").read_text()
+assert ad.count('id="ad-compare"') == 1 and 'href="#ad-compare"' in ad
+assert all(f'id="cost-{s}"' in ad for s in ("a-count", "a-spend", "b-count", "b-spend", "net", "raw"))
+assert all(f'ad-compare.{ext}?v=' in ad and f'ad-compare.{ext}?v=' not in handoff for ext in ("css", "js"))
+assert "ADCOMPARE" not in ad and "ADCOMPARE" not in json.dumps(idx)
+assert 'download="HANDOFF-template.md"' in handoff and 'href="/static/HANDOFF-template.md"' in handoff
+assert "#handoff-test" in (root / "static/HANDOFF-template.md").read_text()
+assert "ひな形" in str(by_url["/articles/toe-handoff-board/"])
+assert "計算機" in str(by_url["/articles/ad-results-per-cost-not-timing/"])
 assert "/pilot/" in pages and "/pilot/" in by_url
+faq_page = (root/"faq/index.html").read_text()
+faq_hits = [hit for hit in idx if hit["k"] == "faq"]
+assert len(faq_hits) == faq_page.count('class="faq-item"') >= 1
+assert len({hit["u"] for hit in faq_hits}) == len(faq_hits)
+assert all('id="' + hit["u"].split("#")[1] + '"' in faq_page and "{#" not in hit["t"] for hit in faq_hits)
+assert "/check/#link-check" in by_url and "/faq/#faq-visibility" in by_url
+assert "{#visibility}" not in (root/"llms-full.txt").read_text()
+assert not any("### " in row.get("body","") or "| --- |" in row.get("body","") for row in idx)
 check = (root / "check/index.html").read_text()
 src = (root / "articles/toe-own-visibility-10/index.html").read_text()
 data = json.loads(check.split('<script id="lc-package" type="application/json">')[1].split('</script>')[0])

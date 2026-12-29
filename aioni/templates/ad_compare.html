@@ -1,0 +1,47 @@
+<section id="ad-compare" class="cost-compare" aria-label="期間別の広告費と申込数の計算機">
+  <p class="cost-tag">広告費と申し込みを比較</p>
+  <p class="cost-sub" id="cost-context">上の架空例のうち、2週前と直前1週を比較しています。</p>
+  <div data-cost-ui hidden>
+    <div class="cost-choices" role="group" aria-label="架空例から入力する">
+      <button type="button" data-period="last" aria-pressed="true">最後の2週</button>
+      <button type="button" data-period="early" aria-pressed="false">最初の2区間</button>
+      <button type="button" data-period="total" aria-pressed="false">前5週と直前1週</button>
+    </div>
+    <p class="cost-note">手元の数字に書き換えて試せます。入力した広告費と件数はこの画面内で計算し、送信しません。</p>
+    <div class="cost-pair">
+      {% for key,title,money,number in [('a','A','100,000','10'),('b','B','200,000','40')] %}
+      <fieldset>
+        <legend>期間{{ title }}</legend>
+        <label for="cost-{{ key }}-spend">広告費（円）</label>
+        <input id="cost-{{ key }}-spend" type="text" inputmode="numeric" value="{{ money }}" autocomplete="off" aria-label="期間{{ title }}の広告費（円）" aria-describedby="cost-error">
+        <label for="cost-{{ key }}-count">申し込み（件）</label>
+        <input id="cost-{{ key }}-count" type="text" inputmode="numeric" value="{{ number }}" autocomplete="off" aria-label="期間{{ title }}の申し込み（件）" aria-describedby="cost-error">
+      </fieldset>
+      {% endfor %}
+    </div>
+    <p role="status" id="cost-error" hidden></p>
+  </div>
+  <div id="cost-result" role="status" aria-atomic="true">
+    <div class="cost-ratios">
+      <div>申し込みの総数<strong id="cost-raw">4倍</strong></div>
+      <div>広告費1万円あたり<strong id="cost-net">2倍</strong></div>
+    </div>
+    <p id="cost-summary">期間Aを基準にした期間Bの比較です。広告費をそろえてもBの申込件数が多くなります。</p>
+    <dl>
+      <div><dt>1万円あたり</dt><dd id="cost-per-a">A　1件</dd><dd id="cost-per-b">B　2件</dd></div>
+      <div><dt>1件の広告費</dt><dd id="cost-cpa-a">A　10,000円</dd><dd id="cost-cpa-b">B　5,000円</dd></div>
+    </dl>
+  </div>
+  <noscript><p>上は2週前と直前1週の計算例です。入力を変える場合はJavaScriptを有効にしてください。</p></noscript>
+  <div class="cost-actions" data-cost-ui hidden>
+    <button type="button" id="cost-copy">比較結果をコピー</button>
+    <button type="button" id="cost-clear">数字を消す</button>
+    <span id="cost-feedback" role="status"></span>
+    <label id="cost-manual" hidden>選択した文をコピー<textarea rows="6" readonly></textarea></label>
+  </div>
+  <details>
+    <summary>計算の仕方と、比べられない場合</summary>
+    <p>1万円あたりの申込数は「申込件数 × 10,000 ÷ 広告費（円）」、1件の広告費は「広告費（円）÷ 申込件数」。倍率は、期間Bの値を期間Aの値で割ります。</p>
+    <p>広告費0円の期間は、広告経由の件数か確認が必要なため、費用あたりの比較を保留します。申込0件では1件の広告費を出せません。Aが0件なら倍率も出せません。表示は原則として小数第2位まで、比較は丸める前の値で行います。</p>
+  </details>
+</section>
