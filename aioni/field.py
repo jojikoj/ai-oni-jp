@@ -73,7 +73,7 @@ DETAILS = {
     "ai-invoice-duplicate-check": ("office sales", "請求書の照合", "二重登録 二重計上 二重入力 重複チェック 照合 経理 台帳 請求書 OCR 画像 Excel 検算 エクセル 表記ゆれ 請求番号 転記 読み取り 誤り 間違い"),
     "ai-check-after-domain-move": ("web work", "移転後の診断エラー", "AI検索チェック AI診断 ホームページ 移転 ドメイン 送信 403"),
     "ai-price-change-rounding": ("sales office", "価格改定の端数処理", "単価 値上げ 見積もり 受注 丸め 端数処理 出荷日"),
-    "ai-order-change-mails": ("sales office", "訂正メールの注文数", "受注 発注 メール 見積もり 分納 取り消し 注文数 再送 訂正 キャンセル メールの仕分け 連絡メール 再送メール 文例 メール作成 件名"),
+    "ai-order-change-mails": ("sales office", "訂正メールの注文数", "受注 発注 メール 見積もり 分納 取り消し 注文数 再送 訂正 キャンセル メールの仕分け 連絡メール 再送メール 文例 メール作成 件名 引用 受信箱 受信順 発注総数 受注数 相談 29通"),
     "ai-meeting-decisions": ("office work", "議事録の決定事項", "会議 議事録 要約 承認 保留 決定事項 提案 区別 見送り ミーティング 会議メモ 議事録の作成"),
     "jissen-mitsumori-agent": ("sales factory", "見積依頼の仕分け", "見積もり 見積り メール 仕分け 回答 チタン アルミ 板金 自動仕分け 自動的に分類 AIエージェント 誤判定 失敗"),
     "dot-invoice-difference": ("sales office", "請求書の差額", "見積もり 見積り 照合 検算 経理 突き合わせ"),

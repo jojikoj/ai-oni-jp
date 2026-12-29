@@ -47,7 +47,7 @@
           {% if article.practice %}<li><a href="#exercise">確認問題を解く</a></li>{% endif %}
           </ol>
         </details>
-        {% if article.trial %}<a class="action test-link" href="{{ rel }}lab/#{{ article.trial }}">同じ問題を試す →</a>{% endif %}
+        {% if article.trial %}<a class="action test-link" href="{{ rel }}lab/#{{ article.trial }}">{{ '短文16問を試す' if article.trial == 'order' else '同じ問題を試す' }} →</a>{% endif %}
       </nav>
 
       <div class="read-main">
@@ -56,6 +56,11 @@
             {% set intro, marker, rest = article.html.partition('<p>[CALCULATOR]</p>') %}
             {{ intro|safe }}
             {% include 'recheck.html' %}
+            {{ rest|safe }}
+          {% elif article.slug == 'ai-order-change-mails' %}
+            {% set intro, marker, rest = article.html.partition('<p>[INBOX]</p>') %}
+            {{ intro|safe }}
+            {% include 'inbox.html' %}
             {{ rest|safe }}
           {% elif article.slug == 'ad-results-per-cost-not-timing' %}
             {% set intro, marker, rest = article.html.partition('<p>[ADCOMPARE]</p>') %}

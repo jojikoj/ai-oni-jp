@@ -1,5 +1,7 @@
 """公開前に python -m aioni.build && python tests/field_site.py 。標準ライブラリだけで点検。"""
 import csv
+import hashlib
+from zipfile import ZipFile
 import json
 from pathlib import Path
 import re
@@ -169,7 +171,6 @@ for test,amount in [('price',12),('order',16),('meeting',12),('invoice',16)]:
     for variant in rows.get('methods', ('short','rules')):
         s = (folder/f'{test}-{variant}.txt').read_text()
         if variant == 'image':
-            import hashlib
             source = folder / rows['image']
             assert source.name in s and hashlib.sha256(source.read_bytes()).hexdigest() == rows['image_sha256']
             assert (folder/'invoice-practice.xlsx').is_file() and 'invoice-practice.xlsx' in lab
@@ -177,4 +178,67 @@ for test,amount in [('price',12),('order',16),('meeting',12),('invoice',16)]:
             assert all(c['input'] in s for c in rows['cases'])
     for c,answer in zip(rows['cases'],answers[1:]):
         assert c['id']==answer[0] and str(c['answer'])==answer[2]
-print('OK', len(articles), '記事、実務テスト56問と回答、目次、記事一覧、検索データ')
+
+# メール追試は記事、採点画面、ダウンロードで同一の問題と判定を使う。
+box = root / "static/inbox"
+archive = "ai-oni-inbox-29.zip"
+trial = json.loads(Path('content/inbox.json').read_text())
+mail = (root / 'articles/ai-order-change-mails/index.html').read_text()
+assert mail.count('id="inbox"') == mail.count('id="mailbox"') == 1
+assert 'href="#mailbox"' in mail and 'href="#inbox"' in mail
+assert all(f'inbox.{ext}?v=' in mail and f'inbox.{ext}?v=' not in ad for ext in ("css", "js"))
+for source in (mail, json.dumps(idx), (root / 'llms-full.txt').read_text()):
+    assert '[INBOX]' not in source
+payload = json.loads(mail.split('<script id="mb-data" type="application/json">')[1].split('</script>')[0])
+assert payload["expected"] == trial["expected"]
+assert len(payload["prompts"]) == 5 and len(payload["sample"]) == 10
+for key, text in payload["prompts"].items():
+    assert text.encode() == (box / (key + ".txt")).read_bytes()
+    assert hashlib.sha256(text.encode()).hexdigest() == trial["conditions"][key]["sha"]
+    assert text.count("受信 ") >= 29 and text.count("\n> ") == 14
+assert payload["prompts"]["inbox-short"] == payload["prompts"]["inbox-single"].replace(trial["extra"] + "\n", "", 1)
+for row in trial["runs"]:
+    if row["n"] == 1:
+        assert row["answers"] == payload["sample"][row["method"] + "-" + row["ai"]]
+with ZipFile(box / archive) as bundle:
+    assert bundle.testzip() is None and len(bundle.namelist()) == 9
+    assert set(bundle.namelist()) == {f.name for f in box.iterdir() if f.suffix != ".zip"} | {"README.txt"}
+    for name in bundle.namelist():
+        data = bundle.read(name)
+        if name != "README.txt":
+            assert (box / name).read_bytes() == data and f"static/inbox/{name}" in mail
+        for word in ("/Users/", "session_id", "conversation_id", "api_key", "total_cost_usd"):
+            assert word not in data.decode()
+
+
+def read_inbox(name):
+    with (box / name).open(encoding="utf-8-sig", newline="") as src:
+        return list(csv.reader(src))[1:]
+
+
+mails = read_inbox("receipts.csv")
+baseline = read_inbox("reference.csv")
+measurements = read_inbox("answers.csv")
+assert (len(mails), len(baseline), len(measurements)) == (29, 16, 480)
+assert sum(len(m[4].split()) for m in mails) == 14
+correct = {k: (q, seq) for k, q, seq, why in baseline}
+for k, (q, seq) in correct.items():
+    assert seq == " ".join(row[1] for row in sorted(mails) if row[2] == k)
+assert len({tuple(x[:5]) for x in measurements}) == 480
+for _, _, _, _, k, q, ans, hit, seq, got, ordered in measurements:
+    assert (q, seq) == correct[k]
+    assert int(hit) == (q == ans) and int(ordered) == (seq == got) == 1
+main = [r for r in measurements if r[0] == '4条件の比較']
+extra = [r for r in measurements if r[0] == '追加確認']
+assert (len(main), sum(x[5] == "保留" for x in main), len(extra)) == (384, 120, 96)
+wrong = [r for r in main if r[7] == "0"]
+assert len(wrong) == 6 and all(x[2] == "Claude Opus 5.6" and x[4:7] == ["O03", "保留", "40"] for x in wrong)
+assert all(r[7] == "1" for r in extra) and '384件中378件' in mail and '96件' in mail
+schema = json.loads(mail.split('<script type="application/ld+json">')[1].split('</script>')[0])["@graph"]
+dataset, = [n for n in schema if n["@type"] == "Dataset"]
+assert dataset["@id"] == origin + "/articles/ai-order-change-mails/#inbox"
+assert any({"@id": dataset["@id"]} in n.get("isBasedOn", []) for n in schema)
+assert {d["contentUrl"] for d in dataset["distribution"]} == {
+    origin + "/static/inbox/" + name for name in [archive, "answers.csv", "reference.csv", "receipts.csv"]
+}
+print('OK', len(articles), '記事、実務テスト56問と回答、受信29通の追試、目次、記事一覧、検索データ')

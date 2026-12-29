@@ -28,7 +28,7 @@ from pathlib import Path
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import business, config, field, indexnow, link_check, moved, pilot, results, seo
+from . import business, config, field, inbox, indexnow, link_check, moved, pilot, results, seo
 from .i18n import t as _t
 
 neon = None  # 新サイトは DB を使わない。記事の正本は content/articles/*.ja.md
@@ -1256,6 +1256,8 @@ class Builder:
             ctx = self._ctx(lang, depth=2, active="articles", path=path,
                             page_description=a.get("meta_desc") or a.get("excerpt", ""))
             ctx["article"] = a
+            if a["slug"] == inbox.SLUG:
+                ctx.update(inbox.context())
             ctx["share_size"] = a["size"]
             if a.get("hero"):
                 ctx["share_image"] = (f"{self.base_url}/static/img/{a['hero']}"
@@ -1302,6 +1304,7 @@ class Builder:
             for slug, marker, title, anchor in [
                 ("ai-inspection-recheck-time", "CALCULATOR", "再確認にかかる時間の計算機", "recheck-calc"),
                 ("ad-results-per-cost-not-timing", "ADCOMPARE", "広告費1万円あたりの申込数と1件の広告費の計算機", "ad-compare"),
+                (inbox.SLUG, "INBOX", "受注メール29通の追試と発注総数・受信順の採点", "mailbox"),
                 ("ad-results-per-cost-not-timing", "MARKETING", "マーケティングでAIの費用対効果を試算する計算機", "marketing-roi"),
             ]:
                 if a["slug"] == slug:
@@ -1383,6 +1386,7 @@ class Builder:
         articles_ja = self.articles_cache.get(config.DEFAULT_LANG) or load_articles(config.DEFAULT_LANG)
         pilot.export_sheet(dest / "ai-oni-checklist.csv")
         link_check.dataset(dest)
+        inbox.export(dest / 'inbox', self.base_url)
         trials = field.read_trials({a["slug"]:a for a in articles_ja})
         field.export_trials(trials, dest / "lab")
         results.export(trials, dest / "lab", self.base_url)
@@ -1396,8 +1400,8 @@ class Builder:
         newest_date = max(art_lastmod.values(), default=self.now.date().isoformat())
         # 固定ページは内容を更新した日を使う。日次の新しい記事には連動させない。
         art_lastmod.update({"roi/": "2026-12-30", "contact/": "2026-12-29",
-                            "lab/": "2026-12-29", "lab/results/": "2026-12-29", "pilot/": "2026-12-29", "about/": "2026-12-29",
-                            "faq/": "2026-12-29", "check/": "2026-12-29"})
+                            "lab/": "2026-12-30", "lab/results/": "2026-12-30", "pilot/": "2026-12-29", "about/": "2026-12-29",
+                            "faq/": "2026-12-30", "check/": "2026-12-29"})
         for l, paths in sitemap_paths.items():
             for p in paths:
                 if p not in art_lastmod:

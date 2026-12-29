@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
-from . import config, field, link_check, pilot, results
+from . import config, field, inbox, link_check, pilot, results
 
 
 # =====================================================================
@@ -384,6 +384,24 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
         })
     elif page == "article" and article:
         graph.append(_article(base, article, page_url, lang))
+        if article["slug"] == inbox.SLUG:
+            dataset_url = page_url + "#inbox"
+            graph[-1]["isBasedOn"] = [{"@id": dataset_url}]
+            graph.append({
+                "@type": "Dataset", "@id": dataset_url, "url": dataset_url,
+                "name": "架空の受注メール29通の発注総数と受信順を照合した追試",
+                "description": (
+                    "16件の注文を含むメール29通を2種類のAIに渡し、並び順と業務ルールを変えた4条件で384件を照合。"
+                    "差があった注文では指示を1行追加して別に96件を確認。各条件の指示、受信時刻、回答と基準を収録。"
+                ),
+                "creator": {"@id": f"{base}/#organization"}, "inLanguage": "ja",
+                "datePublished": "2026-12-30", "temporalCoverage": "2026-12-30",
+                "isAccessibleForFree": True, "subjectOf": {"@id": page_url+"#article"},
+                "distribution": [{"@type": "DataDownload", "encodingFormat": mime,
+                                  "contentUrl": f"{base}/static/inbox/{name}"}
+                                 for name, mime in [(inbox.ARCHIVE, "application/zip"), ("answers.csv", "text/csv"),
+                                                    ("receipts.csv", "text/csv"), ("reference.csv", "text/csv")]],
+            })
         if article["slug"] == "toe-own-visibility-10":
             dataset_url = page_url + "#by-question"
             routes_url = page_url + "#read-path"
@@ -573,6 +591,8 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            "", "## 調べる・試す", "",
            f"- [実務テスト56問]({base}/lab/): 架空の問題と指示文、採点、2つの回答の比較、判定理由、採点結果の保存",
            f"- [56問の回答比較]({base}/lab/results/): 全672件の判定と、差があった3問。番号ごとに参照できます。",
+           f"- [受注メール29通の追試]({base}/{inbox.HERE}): 変更相談の扱いとメールの並びを変え、発注総数と受信順を照合。"
+           f"[指示と全回答]({base}/static/inbox/{inbox.ARCHIVE})",
            f"- [請求書の追試]({base}/lab/#trace): 画像から書き写した番号、該当行、判定を分けて採点",
            f"- [業務自動化の点検表]({base}/pilot/): 予定、開始、完了、受取確認を数える稼働記録のExcelと、自社の失敗12件から作った点検表のCSV",
            f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
