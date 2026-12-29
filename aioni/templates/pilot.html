@@ -6,13 +6,37 @@
   <header class="field-intro">
     <p class="micro">自社の失敗12件から作成</p>
     <h1>AIに任せる前の<wbr>業務自動化チェックリスト</h1>
-    <p>仕事を一つ選び、分かるところから記録します。<br>未確認の点と対応案を担当者に渡せます。</p>
+    <p>予定どおりに動いたか、結果は受け取られたか。<br>回数を照合し、未確認の点と対応案を担当者に渡せます。</p>
   </header>
-  <div class="pilot-actions">
-    <a class="quiet" href="{{ asset }}static/ai-oni-checklist.csv" download>空欄の表を保存（CSV）</a>
-    <a class="arrow-link" href="{{ rel }}articles/ai-failure-cases-own/">元になった12件の失敗を読む →</a>
+  <div id="run-log" class="run-log">
+    <div class="pilot-actions">
+      <a class="action" href="{{ asset }}static/ai-oni-run-log.xlsx" download>稼働記録を保存（Excel）</a>
+      <a class="quiet" href="{{ asset }}static/ai-oni-checklist.csv" download>点検12項目を保存（CSV）</a>
+      <a class="arrow-link" href="{{ rel }}articles/ai-failure-cases-own/">元になった12件の失敗を読む →</a>
+    </div>
+    <p>Excelは予定1回につき1行、100回分を自動集計。CSVは担当と再確認日を書き込める点検表です。どちらも無料です。</p>
+    <details class="run-sample">
+      <summary>再実行をどう数える？　Excelの記入例</summary>
+      <div>
+        <p>日報の集計を毎朝9時に予定した、架空の5日間です。3日は失敗してから実行し直しました。同じ予定のやり直しは、元の行で再実行の回数だけ増やします。</p>
+        <table>
+          <caption>12月1日〜5日の日報集計</caption>
+          <thead><tr><th scope="col">予定日</th><th scope="col">到達段階</th><th scope="col">再実行</th><th scope="col">記録</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1日</th><td>受取確認</td><td>0回</td><td>担当が確認</td></tr>
+            <tr><th scope="row">2日</th><td>未開始</td><td>0回</td><td>起動せず</td></tr>
+            <tr><th scope="row">3日</th><td>受取確認</td><td>1回</td><td>再実行後に確認</td></tr>
+            <tr><th scope="row">4日</th><td>完了まで</td><td>0回</td><td>受取先に確認中</td></tr>
+            <tr><th scope="row">5日</th><td>受取確認</td><td>0回</td><td>担当が確認</td></tr>
+          </tbody>
+        </table>
+        <p><strong>予定5回、開始4回、完了4回、受取確認3回。</strong>Excelの「記入例」シートと、下の「例を入れる」で同じ数字を確認できます。</p>
+        <p>「稼働記録」シートは、1つの業務と期間に1ファイル使います。予定日時は分まで入力します。やり直しは元の行の再実行回数を増やし、別の予定が同じ時刻に重なるときだけ、ファイルを分けます。記録が残っていないときは「不明」を選んでください。「未開始」と区別し、開始以降の回数を未確定にします。</p>
+        <p>ExcelのB6〜E6が確定したら、下の4つの欄にその回数を入力できます。ファイルの送信は不要です。</p>
+      </div>
+    </details>
   </div>
-  <noscript><p>点検する内容と対応案はこのまま読めます。入力にはJavaScriptを有効にするか、CSVをお使いください。</p></noscript>
+  <noscript><p>点検する内容と対応案はこのまま読めます。記入にはExcelやCSVをお使いください。画面での入力にはJavaScriptが必要です。</p></noscript>
   <div class="pilot-grid">
     <div class="pilot-inputs">
       <section id="scope" class="count-panel" data-enhance>
@@ -20,7 +44,7 @@
           <h2>試した仕事と回数</h2>
           <button class="use-pilot" type="button" id="pilot-example">例を入れる</button>
         </div>
-        <p>予定した処理を同じ期間で追います。やり直した分は重ねて数えず、分からない欄は空けてください。</p>
+        <p>同じ期間の予定と実績を入力します。やり直しは数に加えず、不明な欄は空けてください。</p>
         <div class="pilot-names">
           <label>仕事（任意）<input id="pilot-job" type="text" autocomplete="off" maxlength="70" placeholder="例　日報の集計"></label>
           <label>集計期間（任意）<input id="pilot-period" type="text" autocomplete="off" maxlength="32" placeholder="例　12月1日〜5日"></label>
@@ -93,7 +117,7 @@
 
   <section class="pilot-reading">
     <h2>集計の読み方</h2>
-    <p>たとえば、日報の作成を5回予定し、4回開始、4回完了、受取確認が3回。未着手は1回、完了後の受取未確認も1回です。受取未確認には、届いていて返事だけがない場合もあります。先に処理番号と届け先を照合し、二重に送らないようにします。</p>
+    <p>たとえば、日報の集計を5回予定し、4回開始、4回完了、受取確認が3回。未着手は1回、完了後の受取未確認も1回です。受取未確認には、届いていて返事だけがない場合もあります。先に処理番号と届け先を照合し、二重に送らないようにします。</p>
     <p>元の記録番号は当社の<a href="{{ rel }}articles/ai-failure-cases-own/">失敗12件</a>と対応しています。点検の問いと対応例は、記録をもとに編集部が作った提案です。回数の例は架空です。</p>
     <p>公開画面まで確かめる理由は、<a href="{{ rel }}articles/ai-check-after-domain-move/">当サイトの診断を送信できなかった記録</a>で紹介しています。確認にかかった時間が分かれば、<a href="{{ rel }}roi/">費用対効果</a>も試算できます。</p>
   </section>

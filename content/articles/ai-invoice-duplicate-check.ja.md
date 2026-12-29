@@ -70,7 +70,7 @@ D07は取引先V201、番号 `K4-061`、19,800円。台帳を上から探すと�
 
 この例は**該当2件のうち同額は1件**なので保留です。最初の1行だけを見て判定する方法だと、L03とL10を入れ替えるだけで結論が変わります。
 
-[検算用のExcelをダウンロードする](/static/lab/invoice-practice.xlsx)と、G列に該当件数、H列にそのうち同額だった件数が出ます。D02の合計を75,900円に変えてみてください。L01と一致し、合計を消すと再び保留になります。
+[検算用のExcelをダウンロードする](/static/lab/invoice-practice.xlsx){: download="invoice-practice.xlsx" }と、G列に該当件数、H列にそのうち同額だった件数が出ます。D02の合計を75,900円に変えてみてください。L01と一致し、合計を消すと再び保留になります。
 
 ## 同じ表を手元のAIに渡す
 
@@ -78,7 +78,7 @@ D07は取引先V201、番号 `K4-061`、19,800円。台帳を上から探すと�
 
 検証にはClaude CodeのClaude Opus 5.6（high）と、Antigravity CLIのGemini Hydrogen（high）を使いました。画像は文字データから作った横1,120、縦792ピクセルの鮮明なPNGが1枚です。複数社の異なる書式、傾いた写真、手書き、複数ページの請求書は試していません。
 
-[最初の12回の全回答（CSV）](/static/lab/invoice-answers.csv)と[追試6回の転記・該当行・判定（JSON）](/static/lab/invoice-trace-results.json)を別々に公開しています。16問の繰り返しなので、他の請求書で間違える頻度や、どちらのAIが優れているかまでは分かりません。
+[最初の12回の全回答（CSV）](/static/lab/invoice-answers.csv){: download="invoice-answers.csv" }と[追試6回の転記・該当行・判定（JSON）](/static/lab/invoice-trace-results.json)を別々に公開しています。16問の繰り返しなので、他の請求書で間違える頻度や、どちらのAIが優れているかまでは分かりません。
 
 ## まとめ
 

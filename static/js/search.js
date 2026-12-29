@@ -48,6 +48,10 @@
       } else if (places.includes(-1)) continue;
       let score=places.reduce((n,i)=>n+([12,6,3,1][i]||0),0) / words.length
         +(suggest?15*matched.length:0);
+      if (suggest && item.topic) {
+        const subject=normal(item.topic);
+        score+=matched.filter(t=>subject.includes(t)).length*3;
+      }
       if (places.every(i=>i===0)) {
         const offsets=words.map(w=>fields[0].indexOf(w));
         score+=1/(1+Math.max(...offsets)-Math.min(...offsets));
@@ -78,21 +82,108 @@
     }
     return hits.sort((a,b) => b.score-a.score);
   }
+  // 会話の前置きや教材の形は加点に使い、仕事の名前や品番は省略しない。
+  const context = new Set(('ai 生成 実際 具体 仕事 作業 会社 自社 小さな 日本語 手元 自分 実例 検証 記録 記事 '+
+    'サイト 事例 大丈夫 教材 練習 架空 回答 回答例 正解 解答 質問 問題 例題 答え 方法 無料 ツール 体験 仕方').split(' '));
+  function related(rows,text,tokens,labels) {
+    // 短い語や AND 検索で該当がない条件を黙って緩めない。
+    if (tokens.length<3 || text.length<13) return [];
+    // 混ぜ書きの業務名（見積もり、値上げ等）も見出しや用語集で確認する。
+    const must=tokens.filter(t=>!context.has(t) && (labels.has(t) ||
+      /^[\p{Script=Han}\p{Script=Katakana}ーa-z0-9]+$/u.test(t)));
+    if (must.length<2) return [];
+    const out=[];
+    for (const item of rows) {
+      const fields=index(item);
+      const place=t=>fields.findIndex(s=>s.includes(t));
+      const core=must.map(place);
+      if (core.includes(-1) || core.filter(i=>i<3).length<Math.ceil(must.length/2)) continue;
+      const matches=tokens.filter(t=>place(t)>=0);
+      const points=t=>[12,7,5,1][place(t)] || 0;
+      const subject=normal(item.topic);
+      const score=must.reduce((s,t)=>s+points(t)+(subject.includes(t)?5:0),0)
+        +matches.reduce((s,t)=>s+points(t)/4,0);
+      const words=[...must,...matches.filter(t=>!must.includes(t))].slice(0,8);
+      out.push({item, score, words, preview:item.d, suggest:true});
+    }
+    return out.sort((a,b)=>b.score-a.score);
+  }
+  // 見出しの「重複」を「同じものを二回」と質問する場合など。
+  // 具体的な用語は照合し、仕事と状況のどちらか一方では候補を出さない。
+  function bySubject(rows,text,tokens) {
+    if (text.length<9 || !/[ぁ-ん]/.test(text)) return [];
+    const nouns=tokens.filter(t=>!context.has(t) && /^[\p{Script=Han}\p{Script=Katakana}ー]+$/u.test(t));
+    const matches=[];
+    for (const item of rows) {
+      if (!item.context) continue;
+      const [label,...groups]=item.context;
+      const clues=groups.map(s=>s.split(' ').filter(k=>text.includes(k)));
+      if (clues.some(group=>!group.length)) continue;
+      const words=[...new Set(clues.flat())];
+      const fields=index(item);
+      // 「毎日動いた」が「毎日動」と切られても、「毎日」と「動い」で補える。
+      // 「自動車」の一部が「自動」で一致しただけでは対象にしない。
+      const covers=t=>words.some(w=>w.includes(t) ||
+        words.some(x=>w!==x && (w+x).includes(t) && text.includes(w+x)));
+      if (nouns.some(t=>!covers(t) && !fields.some(f=>f.includes(t)))) continue;
+      matches.push({item,preview:item.d,words,concept:label,suggest:true,score:groups.length*5+words.length});
+    }
+    return matches.sort((a,b)=>b.score-a.score);
+  }
   function search(rows,query) {
-    const words=[...new Set(normal(query).trim().split(/\s+/).filter(Boolean))];
+    const raw=normal(query).trim();
+    const words=[...new Set(raw.split(/\s+/).filter(Boolean))];
     if (!words.length) return [];
     const direct=find(rows,words,false);
-    if (direct.length || words.length!==1) return direct;
-    const tokens=parts(words[0]);
-    return tokens.length<2?[]:find(rows,tokens,true);
+    // 質問をそのまま引用した本文だけが一致する場合は、題名や概要に主題のある記事も先に示す。
+    if (direct.length && (raw.length<20 || direct.some(h=>h.score>1))) return direct;
+    const sentence=raw.replace(/([。!?])\s+(?=[^\s])/g,'$1');
+    if (/\s/.test(sentence)) return direct;
+    const tokens=parts(sentence);
+    const labels=new Set(rows.flatMap(item=>normal(item.terms).split(/\s+/)));
+    // 「開けません」のように細かく分割された表現は、編集済みの用語も使って補う。
+    for (const label of labels) {
+      if (label.length<3 || !/[ぁ-ん]/.test(label) || !sentence.includes(label) || tokens.includes(label)) continue;
+      if (tokens.filter(t=>label.includes(t)).length<2) tokens.push(label);
+    }
+    if (tokens.length<2) return direct;
+    const codes=sentence.match(/[a-z0-9]+(?:[-._][a-z0-9]+)*/g)||[];
+    // 質問中の回数や問題数も、具体的な条件として残す。
+    const quantities=sentence.match(/\d+(?:つ|件|問|回|円|万円|本|日間)/g)||[];
+    for (const term of quantities) if (!tokens.includes(term)) tokens.push(term);
+    const required=codes.filter(t=>t!=='ai' && (t.length>1 || !/^\d$/.test(t)));
+    const pool=rows.filter(item=>[...required,...quantities].every(code=>index(item).some(f=>f.includes(code))) &&
+      !direct.some(hit=>hit.item===item));
+    let choices=find(pool,tokens,true);
+    const byTopic=bySubject(pool,sentence,tokens);
+    if (!choices.length) choices=byTopic;
+    else if (byTopic.length) {
+      // 単語の一致が複数ある場合に、仕事と困りごとの両方を扱うものを先にする。
+      const topics=new Set(byTopic.map(row=>row.item));
+      choices.sort((a,b)=>Number(topics.has(b.item))-Number(topics.has(a.item)));
+    }
+    if (!choices.length) choices=related(pool,sentence,tokens,labels);
+    if (!choices.length) return direct;
+    return choices.concat(direct.map(h=>({...h,quoted:true})));
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { search };
+  // 完全に該当なしの場合。絞り込みを解除した結果は、読者が選ぶまで出さない。
+  function simpler(rows,query) {
+    const text=normal(query).trim();
+    const tokens=[...new Set([...text.split(/\s+/),...parts(text)])];
+    const tags=new Set(rows.flatMap(item=>normal(item.terms).split(/\s+/)));
+    const words=tokens.filter(s=>s!==text && s.length>=2 && s.length<=18 && !context.has(s)
+      && /[\p{Script=Han}\p{Script=Katakana}]/u.test(s)
+      && !/[\p{Punctuation}\p{Symbol}]/u.test(s) && (tags.has(s) || (s.length>2 && rows.some(item=>index(item)[0].includes(s)))));
+    return words.filter(s=>!words.some(w=>w!==s && w.includes(s))).slice(0,4);
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { search, simpler };
   if (typeof document === 'undefined') return;
   const page = document.querySelector('[data-index]');
   if (!page) return;
   const input = page.querySelector('#q');
   const list = page.querySelector('#search-results');
   const info = page.querySelector('#search-status');
+  const refinements = page.querySelector('#search-retry');
   const getQuery = () => (new URLSearchParams(location.search).get('q') || '').slice(0,120);
   let data = null, retry = false, timer;
   const element = (tag,text) => {
@@ -124,6 +215,8 @@
   function display() {
     const query = input.value.trim();
     list.replaceChildren();
+    refinements.replaceChildren();
+    refinements.hidden = true;
     if (!query) { info.textContent = '検索したい言葉を入力してください。'; return; }
     if (retry) {
       info.textContent = 'データを読み込めませんでした。接続を確認して、もう一度「検索」を押してください。';
@@ -131,18 +224,43 @@
     }
     if (!data) { info.textContent = '記事を読み込んでいます…'; return; }
     const found = search(data,query);
-    info.textContent = found[0]?.suggest ? '質問文を言葉に分けて探した候補　'+found.length+'件' :
+    info.textContent = found[0]?.suggest ? '質問に関連する候補　'+found.length+'件' :
       found.length ? '「' + query + '」の検索結果　' + found.length + '件' :
       '一致する記事がありません。短い言葉に変えるか、上の検索例を試してください。';
-    for (const {item,preview,words,suggest} of found) {
+    if ((found[0]?.suggest || !found.length) && (query.length>10 || input.scrollWidth>input.clientWidth+1)) {
+      info.append(element('span',query));
+    }
+    if (!found.length) {
+      const terms=simpler(data,query);
+      if (terms.length) {
+        info.firstChild.textContent='一致する記事はありません。';
+        refinements.hidden=false;
+        refinements.append(element('span','1語だけで探し直す'));
+        for (const word of terms) {
+          const button=element('button',word);
+          button.type='button';
+          button.addEventListener('click',()=>{
+            clearTimeout(timer);
+            input.value=word;
+            input.focus();
+            saveURL(true);
+            display();
+          });
+          refinements.append(button);
+        }
+      }
+    }
+    for (const {item,preview,words,suggest,quoted,concept} of found) {
       const link = document.createElement('a');
       link.href = page.dataset.root + item.u;
       link.className = 'find-hit';
       const label = item.label || (item.k === 'tool' ? '無料ツール' : 'ご案内');
       link.append(element('span',label + (item.date ? '　' + item.date.replaceAll('-','.') : '')),
         marked('h2',item.t,words),marked('p',preview,words));
-      if (suggest) {
-        const matching=element('p','一致した言葉　'+words.map(w=>w==='ai'?'AI':w).join('・'));
+      if (suggest || quoted) {
+        const terms=words.filter(t=>!context.has(t) && !words.some(w=>w!==t && w.includes(t)));
+        const shown=terms.length>=2 ? terms : words;
+        const matching=element('p',quoted ? '本文に質問文を掲載' : concept ? '近いテーマ　'+concept : '一致した言葉　'+shown.slice(0,6).map(w=>w==='ai'?'AI':w).join('・'));
         matching.className='hit-terms';
         link.append(matching);
       }
@@ -161,11 +279,14 @@
     } catch { retry = true; }
     display();
   }
-  function saveURL() {
+  function saveURL(push=false) {
     const url = new URL(location.href);
     if (input.value.trim()) url.searchParams.set('q',input.value.trim());
     else url.searchParams.delete('q');
-    if (url.href !== location.href) history.replaceState(null,'',url);
+    if (url.href !== location.href) {
+      if (push) history.pushState(null,'',url);
+      else history.replaceState(null,'',url);
+    }
   }
   input.value = getQuery();
   input.addEventListener('input',event => {

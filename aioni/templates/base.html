@@ -103,6 +103,10 @@
   <link rel="stylesheet" href="{{ asset }}static/css/results.css?v={{ asset_ver }}">
   <script defer src="{{ asset }}static/js/results.js?v={{ asset_ver }}"></script>
   {% endif %}
+  {% if active == 'faq' %}
+  <link rel="stylesheet" href="{{ asset }}static/css/moved.css?v={{ asset_ver }}">
+  <script defer src="{{ asset }}static/js/moved.js?v={{ asset_ver }}"></script>
+  {% endif %}
   {% if active == 'pilot' %}
   <link rel="stylesheet" href="{{ asset }}static/css/pilot.css?v={{ asset_ver }}">
   <script defer src="{{ asset }}static/js/pilot.js?v={{ asset_ver }}"></script>

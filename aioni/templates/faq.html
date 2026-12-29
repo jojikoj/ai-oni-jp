@@ -12,6 +12,7 @@
 <section class="section">
   <div class="wrap faq-wrap">
     <nav class="faq-jump" aria-label="よく使われるページ">
+      <a href="#faq-missing">旧URLから記事を探す</a>
       <a href="{{ rel }}lab/">56問を試す</a>
       <a href="{{ rel }}lab/results/">AIの回答を比べる</a>
       <a href="{{ rel }}pilot/">点検表を使う</a>
@@ -42,6 +43,7 @@
       <summary><span class="faq-q">{{ f.q }}</span></summary>
       <div class="faq-a">
         <p>{{ f.a }}</p>
+        {% if f.id == "faq-missing" %}{% include "moved.html" %}{% endif %}
         {% if f.id in more %}
         <a class="arrow-link" href="{{ rel }}{{ more[f.id][0] }}">{{ more[f.id][1] }} <span aria-hidden="true">→</span></a>
         {% endif %}

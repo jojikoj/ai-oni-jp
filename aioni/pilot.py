@@ -6,9 +6,9 @@ import json
 
 from . import config
 
-TITLE = "AIによる業務自動化の点検表｜自社の失敗12件から作ったチェックリスト"
+TITLE = "AIによる業務自動化の点検表と稼働記録｜無料のExcel・CSV"
 DESCRIPTION = ("業務自動化で起きた12件の失敗から、AIに任せる範囲、答えの照合、稼働と成果を点検。"
-               "予定と実際の回数を比べ、未確認の点と次にすることを記録できます。空欄のCSVも無料で配布。")
+               "再実行を重ねて数えず、予定、開始、完了、受取確認を集計するExcelと、担当者に渡せるチェックリストを無料で配布します。")
 GROUPS = json.loads((config.CONTENT_DIR / "pilot.json").read_text(encoding="utf-8"))
 ITEMS = [item for group in GROUPS for item in group["items"]]
 if sorted(item[0] for item in ITEMS) != list(range(1, 13)) or any(len(item) != 4 for item in ITEMS):

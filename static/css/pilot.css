@@ -2,7 +2,21 @@
 .pilot {max-width:1120px;padding-bottom:45px}
 .pilot .field-intro {padding-bottom:20px}
 .pilot h1 {font-size:clamp(2rem,3.08vw,3.05rem)}
-.pilot-actions {display:flex;align-items:center;flex-wrap:wrap;gap:14px 26px;padding-bottom:35px}
+.run-log {margin-bottom:28px;scroll-margin-top:90px}
+.pilot-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding-bottom:11px}
+.run-log>p {color:#435371;margin:0;line-height:1.76;font-size:.9rem}
+.run-sample summary {padding:10px 0;font-size:.93rem;line-height:1.65;color:var(--key);font-weight:700;cursor:pointer}
+.run-sample[open] {border-bottom:1px solid var(--line)}
+.run-sample>div {max-width:48em;margin:3px 0 20px;font-size:.95rem;line-height:1.8}
+.run-sample p {margin:0 0 12px}
+.run-sample table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:.92rem;margin-bottom:14px}
+.run-sample th,.run-sample td {text-align:left;border-bottom:1px solid var(--line);padding:8px}
+.run-sample caption {text-align:left;font-weight:700;margin-bottom:6px}
+.run-sample thead {background:var(--light)}
+.run-sample tr>*:first-child {width:17%}
+.run-sample tr>*:nth-child(2) {width:24%}
+.run-sample tr>*:nth-child(3) {width:20%}
+.run-sample tbody tr:nth-child(3) {background:var(--pale)}
 .pilot-actions .arrow-link {margin:0}
 .pilot-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(296px,32%);gap:clamp(28px,4.5vw,70px);align-items:start}
 .pilot-grid h2,.pilot-reading h2 {font-size:1.37rem;margin:0 0 16px}
@@ -88,7 +102,13 @@
   .pilot .field-intro p:last-child {font-size:.91rem;line-height:1.75}
   .pilot .field-intro br {display:none}
   .pilot-grid h2 {font-size:1.19rem}
-  .pilot-actions {padding-bottom:24px;display:grid;gap:10px}
+  .pilot-actions {padding-bottom:8px;display:grid;gap:10px}
+  .run-log {margin-bottom:17px}
+  .run-log>p {font-size:.84rem}
+  .run-sample summary {font-size:.89rem}
+  .run-sample table {font-size:.82rem}
+  .run-sample :is(th,td) {padding:7px 2px}
+  .run-sample>div {font-size:.91rem}
   .pilot-actions .arrow-link {font-size:.87rem}
   .pilot-counts {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
   .pilot-names {grid-template-columns:1fr;gap:8px}

@@ -386,7 +386,8 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
         graph.append(_article(base, article, page_url, lang))
         if article["slug"] == "toe-own-visibility-10":
             dataset_url = page_url + "#by-question"
-            graph[-1]["isBasedOn"] = {"@id": dataset_url}
+            routes_url = page_url + "#read-path"
+            graph[-1]["isBasedOn"] = [{"@id": dataset_url}, {"@id": routes_url}]
             graph.append({
                 "@type": "Dataset", "@id": dataset_url, "url": dataset_url,
                 "name": "AI検索で開けた自社サイトのリンク　4問と24回答の記録",
@@ -399,6 +400,19 @@ def build_jsonld(base: str, lang: str, page: str, *, trail=None,
                 "isAccessibleForFree": True, "subjectOf": {"@id": page_url+"#article"},
                 "distribution": [{"@type":"DataDownload", "encodingFormat":"text/csv",
                                   "contentUrl": f"{base}/static/{link_check.PUBLIC_CSV}"}],
+            })
+            graph.append({
+                "@type": "Dataset", "@id": routes_url, "url": routes_url,
+                "name": "ウェブ検索機能でたどれた37ページの見出しとリンク元",
+                "description": (
+                    "運営会社の紹介からAIの鬼のリンクをたどり、37ページの本文見出しを公開版と照合。"
+                    "うち5ページについて、同じ検索機能にURLを直接指定した結果も収録。AIの回答での引用件数は含まない。"
+                ),
+                "creator": {"@id": f"{base}/#organization"}, "inLanguage": "ja",
+                "datePublished": "2026-12-29", "temporalCoverage": "2026-12-29",
+                "isAccessibleForFree": True, "subjectOf": {"@id": page_url+"#article"},
+                "distribution": [{"@type":"DataDownload", "encodingFormat":"text/csv",
+                                  "contentUrl": f"{base}/static/ai-search-routes-20261229.csv"}],
             })
     elif page == "news_detail" and news_item:
         graph.append(_news_detail(base, news_item, page_url,
@@ -557,10 +571,10 @@ def build_llms_txt(base: str, articles_ja: list[dict], articles_en: list[dict]) 
            "自社の記録には関係先の特定を防ぐため細部を変えたものがあります。",
            "比較実測は架空の課題に対する実際の回答です。練習問題・試算は導入実績ではありません。",
            "", "## 調べる・試す", "",
-           f"- [実務テスト56問]({base}/lab/): 課題と指示文、比較条件、採点、判定理由、全回答",
+           f"- [実務テスト56問]({base}/lab/): 架空の問題と指示文、採点、2つの回答の比較、判定理由、採点結果の保存",
            f"- [56問の回答比較]({base}/lab/results/): 全672件の判定と、差があった3問。番号ごとに参照できます。",
            f"- [請求書の追試]({base}/lab/#trace): 画像から書き写した番号、該当行、判定を分けて採点",
-           f"- [業務自動化の点検表]({base}/pilot/): 自社の失敗12件から作った記録用紙。空欄のCSVと入力中の記録の保存に対応",
+           f"- [業務自動化の点検表]({base}/pilot/): 予定、開始、完了、受取確認を数える稼働記録のExcelと、自社の失敗12件から作った点検表のCSV",
            f"- [AI導入の費用対効果]({base}/roi/): 人が確認する時間を含めた試算",
            f"- [広告費と申し込みの比較]({base}/articles/ad-results-per-cost-not-timing/#ad-compare): 1万円あたりの申込数と申込1件あたりの広告費を比較",
            f"- [HANDOFF.mdの書き方とひな形]({base}/articles/toe-handoff-board/#handoff-test): 記入例とダウンロード",
@@ -587,26 +601,30 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
                  for c in tv["data"]["cases"]}
     idx = [
         {"t": "自社のAIを試して採点する実務テスト56問", "d": field.LAB_DESCRIPTION, "u": "lab/", "k": "tool",
-         "terms": field.LAB_TITLE+" 比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録"},
+         "terms": field.LAB_TITLE+" 比較 検証 価格改定 見積もり メール 会議 端数 指示文 プロンプト 請求書 照合 画像 判定 Excel 二重登録 2つの回答を比べる 練習問題 例題 解答 採点結果を保存"},
         {"t": results.TITLE, "d": results.DESCRIPTION, "u":"lab/results/", "k":"tool", "label":"回答比較", "cases":questions, "terms":" ".join(questions),
          "body":"単価 入力ルール 価格改定 端数 P03 4,648円 P10 8,798円 D12 請求番号 LO-74 L0-74 38,500円 応答 CSV ZIP 追試"},
         {"t": pilot.TITLE, "d": pilot.DESCRIPTION, "u": "pilot/", "k": "tool",
-         "terms": "失敗事例 自動化 点検表 確認 チェックリスト 止める条件",
+         "terms": "失敗事例 事務 自動化 点検表 確認 チェックリスト 止める条件 稼働記録 無料 Excel エクセル テンプレート ひな形 ひな型 雛形 稼働回数 再実行 稼働ログ 実施状況 記録用紙",
          "body": " ".join(" ".join(item[1:]) for item in pilot.ITEMS)},
         {"t": config.ROI_TITLE, "d": config.ROI_DESCRIPTION, "u": "roi/", "k": "tool",
-         "terms": "費用対効果 試算 ROI 人件費 計算機"},
+         "terms": "費用対効果 試算 ROI 人件費 計算機 無料ツール 確認時間 再確認"},
         {"t": "AI検索チェック｜会社名から回答と参照先を調べる", "d": t("check.subtitle",lang), "u": "check/", "k": "tool",
-         "terms": t("check.title",lang)+" 社名 AI検索 AEO 引用 診断 指名検索 会社名 公式サイト チェック 点数"},
+         "terms": t("check.title",lang)+" 社名 AI検索 AEO 引用 診断 指名検索 会社名 公式サイト チェック 点数 取引先 顧客 自社の紹介 会社の候補 サービス"},
         {"t": "AI検索での自社の見え方を比べるリンク確認表", "u": "check/#link-check", "k": "tool",
          "d": "社名を入れずに調べる場合と、社名を入れる場合で、AIの回答リンクから自社の該当ページを開けたかを記録するツールです。",
          "terms": "社名なし AEO 引用 会社名 リンク切れ 自動転送 事例 URL 指名検索 記録 リンク先"},
         {"t": "運営者と記事の作り方", "d": config.SITE_DESCRIPTION["ja"], "u": "about/", "k": "guide",
-         "terms": "運営会社 著者 編集方針 " + config.ARTICLE_AUTHOR},
+         "terms": "運営会社 著者 編集方針 公式サイト 株式会社TOE " + config.ARTICLE_AUTHOR},
         {"t": "よくある質問", "d": "記事の引用、料金、同名のサービス、旧サイトからの移転について", "u": "faq/", "k": "guide"},
-        {"t": "お問い合わせ", "d": "記事の訂正やAI活用のご相談", "u": "contact/", "k": "guide"},
+        {"t": "お問い合わせ", "d": "記事の訂正やAI活用のご相談", "u": "contact/", "k": "guide", "terms": "お問い合わせ 問合せ 問い合わせ 訂正依頼 連絡先 連絡フォーム"},
     ]
+    faq_terms = {
+        "faq-about": "運営元 公式サイト 公式URL",
+        "faq-missing": "古いURL 旧URL 以前の記事 前のサイト 昔の記事 古いサイト 旧サイト 旧ドメイン 移転先 ページ ホームページ 開けない 開けません 開かない 404 リンク切れ",
+    }
     for row in faqs:
-        idx.append({"t": row["q"], "d": row["a"], "u": "faq/#" + row["id"],
+        idx.append({"terms": faq_terms.get(row["id"], ""), "t": row["q"], "d": row["a"], "u": "faq/#" + row["id"],
                     "k": "faq", "label": "よくある質問"})
     for a in articles:
         q = a.get("practice") or {}
@@ -615,10 +633,14 @@ def build_search_index(lang: str, news: list[dict], papers: list[dict],
         content = re.sub(r"(?m)^#{2,6} +", "", content)
         content = re.sub(r"(?m)^\|(?:\s*:?-+:?\s*\|)+$", "", content)
         content = re.sub(r"(?m)^\| (.*?) \|$", lambda m: m.group(1).replace(" | ", "、")+"。", content)
-        idx.append({"t": a["title"], "d": a.get("excerpt", ""), "label": a["evidence"],
+        idx.append({"t": a["title"], "d": a.get("excerpt", ""), "label": a["evidence"], "topic": a["short"],
                     "u": f"articles/{a['slug']}/", "k": "article", "date": a["date"],
-                    "terms": " ".join([a["seo_title"], a["keywords"], a["tag"], a["author"]]),
+                    "terms": " ".join([a["seo_title"], a["keywords"], a["tag"], a["author"],
+                                       "実務テスト 例題 解答 練習問題 判定基準" if a.get("trial") else ""]),
                     "body": re.sub(r"\s+", " ", content).strip()})
+    for row in idx:
+        if row["u"] in field.SEARCH_CONTEXTS:
+            row["context"] = field.SEARCH_CONTEXTS[row["u"]]
     return json.dumps(idx, ensure_ascii=False, separators=(",", ":"))
 
 
@@ -626,14 +648,16 @@ def build_llms_full(base: str, articles_ja: list[dict], articles_en: list[dict],
                     faqs_ja: list[dict], faqs_en: list[dict]) -> str:
     out = ["# AIの鬼　記事と質問集", "", config.SITE_DESCRIPTION["ja"],
            f"運営・編集方針　{base}/about/", f"記事別の案内　{base}/llms.txt",
-           f"比較実測の条件と入力・採点　{base}/lab/", "",
+           f"比較実測の条件と入力・採点　{base}/lab/",
+           f"2つの回答を採点して比べる　{base}/lab/#price-compare　両方に答えがある問題だけで回答の違いを数える。", "",
            "## 56問の回答比較", "", f"{base}/lab/results/", results.DESCRIPTION,
            "各課題を2種類のAIに2条件、各3回ずつ依頼。672件は同じ56問を繰り返した結果です。",
            f"請求書　{base}/lab/results/#D12　画像を渡したGeminiの3回目だけ、番号が違うのに一致と回答。",
            f"単価　{base}/lab/results/#P03 と {base}/lab/results/#P10　基本の指示には単価の入力規則がなく、合計は正しくても判定が分かれました。",
            f"判定の全件CSV　{base}/static/lab/{results.CSV_FILE}", "",
            "## 業務自動化の点検表", "", f"{base}/pilot/",
-           f"空欄の表　{base}/static/ai-oni-checklist.csv", ""]
+           f"稼働記録のExcelと集計例　{base}/pilot/#run-log　予定した処理を1行ずつ記録。同じ予定のやり直しは再実行の欄に記入。",
+           f"稼働記録　{base}/static/ai-oni-run-log.xlsx", f"12項目の点検表　{base}/static/ai-oni-checklist.csv", ""]
     for number, title, check, action in pilot.ITEMS:
         out += [f"元の記録 {number}　{title}", check, "対応例　" + action, ""]
     out += ["## よくある質問", ""]

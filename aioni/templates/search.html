@@ -6,7 +6,7 @@
   <header class="field-intro">
     <p class="micro">AIの鬼</p>
     <h1>{{ t('search.title') }}</h1>
-    <p>{{ t('search.subtitle') }} 複数の言葉を空白で区切ると、すべてを含むものに絞れます。</p>
+    <p>{{ t('search.subtitle') }} 質問文も使えます。言葉を空白で区切ると、すべてを含むものに絞れます。</p>
   </header>
   <form class="find-form" role="search" action="{{ rel }}search/" method="get">
     <input type="search" id="q" name="q" maxlength="120" autocomplete="off"
@@ -17,9 +17,13 @@
     <span>検索例</span>{% for term in ['見積もり','請求書','端数','Ti-6Al-4V','再確認','失敗事例','AI検索'] %}<a href="?q={{ term|urlencode }}">{{ term }}</a>{% endfor %}
   </div>
   <p class="search-status" id="search-status" role="status"></p>
+  <div id="search-retry" hidden></div>
   <div id="search-results"></div>
   <noscript><p>本文の検索にはJavaScriptをお使いください。</p></noscript>
-  <a class="arrow-link" href="{{ rel }}articles/">記事一覧から探す →</a>
+  <div class="identity-links">
+    <a class="arrow-link" href="{{ rel }}articles/">記事一覧から探す →</a>
+    <a class="arrow-link" href="{{ rel }}faq/#faq-missing">旧URLから記事を探す →</a>
+  </div>
 </div>
 <script src="{{ asset }}static/js/search.js?v={{ asset_ver }}" defer></script>
 {% endblock %}
