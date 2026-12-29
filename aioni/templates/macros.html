@@ -378,6 +378,7 @@
     <button type="submit" id="ac-submit" disabled>無料で調べる</button>
   </form>
   <p class="ac-data">入力した名称は診断のため外部の生成AIに送信します。個人情報や非公開の内容は入れないでください。<a href="{{ rel }}check/#criteria">判定の仕組み</a></p>
+  {% if variant == 'hero' %}<a class="arrow-link" style="display:inline-block;margin-top:14px" href="{{ rel }}check/#link-check">社名を入れずに、AIの回答から自社に届くか試す →</a>{% endif %}
   <noscript><p>診断にはJavaScriptを有効にしてください。</p></noscript>
   {% if turnstile_site_key %}
   {# Cloudflare Turnstile: いたずら連打によるAPI課金暴走を防ぐ。サイトキーが空なら出さない。 #}

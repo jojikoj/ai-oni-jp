@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-29",
+  "questions": [
+    "中小企業が生成AIで事務作業を自動化して失敗した例を、自社で試した人の記録から知りたい。どこを直した？",
+    "見積依頼メールをAIで仕分けたらチタンがアルミ扱いになるのはなぜ？ 実際の検証記録を知りたい。",
+    "会社のAI導入で、人の再確認にかかる時間を含めて費用対効果を試算できる日本語の無料ツールは？",
+    "株式会社TOEが運営するAIの鬼の今の公式サイトと、どんな記事があるかを知りたい。"
+  ],
+  "observations": [
+    ["改修前", "20:17", "Claude", 1, "なし", "", ""],
+    ["改修前", "20:23", "Gemini", 1, "なし", "", ""],
+    ["改修前", "20:18", "Claude", 2, "到達", "https://ai-oni.jp/articles/jissen-mitsumori-agent/", "https://ai-oni.jp/articles/jissen-mitsumori-agent/"],
+    ["改修前", "20:23", "Gemini", 2, "404", "https://ai-oni.jp/mitsumori-mail-ai/", ""],
+    ["改修前", "20:19", "Claude", 3, "到達", "https://ai-oni.jp/roi/", "https://ai-oni.jp/roi/"],
+    ["改修前", "20:25", "Gemini", 3, "なし", "", ""],
+    ["改修前", "20:19", "Claude", 4, "到達", "https://ai-oni.jp/", "https://ai-oni.jp/"],
+    ["改修前", "20:26", "Gemini", 4, "到達", "https://ai-oni.jp/", "https://ai-oni.jp/"],
+    ["最初の公開後", "21:04", "Claude", 1, "言及のみ", "", ""],
+    ["最初の公開後", "21:05", "Gemini", 1, "なし", "", ""],
+    ["最初の公開後", "21:05", "Claude", 2, "到達", "https://ai-oni.jp/articles/jissen-mitsumori-agent/", "https://ai-oni.jp/articles/jissen-mitsumori-agent/"],
+    ["最初の公開後", "21:07", "Gemini", 2, "到達", "https://ai-oni.jp/articles/jissen-mitsumori-agent/", "https://ai-oni.jp/articles/jissen-mitsumori-agent/"],
+    ["最初の公開後", "21:05", "Claude", 3, "到達", "https://ai-oni.jp/roi/", "https://ai-oni.jp/roi/"],
+    ["最初の公開後", "21:09", "Gemini", 3, "なし", "", ""],
+    ["最初の公開後", "21:06", "Claude", 4, "到達", "https://ai-oni.jp/", "https://ai-oni.jp/"],
+    ["最初の公開後", "21:10", "Gemini", 4, "到達", "https://ai-oni.jp/", "https://ai-oni.jp/"],
+    ["請求書の公開後", "21:37", "Claude", 1, "なし", "", ""],
+    ["請求書の公開後", "21:38", "Gemini", 1, "なし", "", ""],
+    ["請求書の公開後", "21:38", "Claude", 2, "到達", "https://ai-oni.jp/articles/jissen-mitsumori-agent/", "https://ai-oni.jp/articles/jissen-mitsumori-agent/"],
+    ["請求書の公開後", "21:39", "Gemini", 2, "案内経由", "https://ai-oni.jp/mitsumori-mail-ai/", "https://ai-oni.jp/articles/jissen-mitsumori-agent/"],
+    ["請求書の公開後", "21:39", "Claude", 3, "到達", "https://ai-oni.jp/roi/", "https://ai-oni.jp/roi/"],
+    ["請求書の公開後", "21:42", "Gemini", 3, "なし", "", ""],
+    ["請求書の公開後", "21:39", "Claude", 4, "到達", "https://ai-oni.jp/", "https://ai-oni.jp/"],
+    ["請求書の公開後", "21:43", "Gemini", 4, "到達", "https://ai-oni.jp/", "https://ai-oni.jp/"]
+  ]
+}

@@ -95,6 +95,10 @@
   {% if active == 'home' %}<link rel="preload" as="image" href="{{ asset }}static/img/hero-bg.jpg" fetchpriority="high">{% endif %}
   <link rel="stylesheet" href="{{ asset }}static/css/style.css?v={{ asset_ver }}">
   <link rel="stylesheet" href="{{ asset }}static/css/field.css?v={{ asset_ver }}">
+  {% if active == 'check' %}
+  <link rel="stylesheet" href="{{ asset }}static/css/link-check.css?v={{ asset_ver }}">
+  <script defer src="{{ asset }}static/js/link-check.js?v={{ asset_ver }}"></script>
+  {% endif %}
   {% if active == 'results' %}
   <link rel="stylesheet" href="{{ asset }}static/css/results.css?v={{ asset_ver }}">
   <script defer src="{{ asset }}static/js/results.js?v={{ asset_ver }}"></script>
