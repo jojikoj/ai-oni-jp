@@ -12,7 +12,7 @@ image_prompt: Back view of a Japanese man in his 40s in a plain white shirt sitt
 related: sns-crosspost-only-one-published ai-left-windows-open
 updated: 2026-12-30
 ---
-**WordPressのメンテナンス表示でサイトを緊急停止しても、お知らせ画面を出すたびにPHPが動いているためアクセスや脆弱性の入口は止まりません。さらにサーバーやCDNのキャッシュで、閉じ直した後も約1時間トップページが表示され続けました。** .htaccess等でPHPに届く前に遮断し、確認用URL（`/.well-known/acme-challenge/`）だけ例外に残す必要があります。
+**WordPressのメンテナンス表示でサイトを緊急停止しても、お知らせ画面を出すたびにPHPが動いているためアクセスや脆弱性の入口は止まりません。さらにサーバーやCDNのキャッシュで、閉じ直した後も約1時間トップページが表示され続けました。** .htaccess等でPHPに届く前に遮断します。証明書をこの方式で自動更新しているサイトでは、確認用URL（`/.well-known/acme-challenge/`）だけ例外に残します。
 
 ホームページを動かすPHPに重大な欠陥（脆弱性）が見つかった夜、AIに「サイトを閉じて」と頼むと、ほどなく「閉じました」と報告が来た。中身を読んで、私は「意味ない」とだけ返した。
 

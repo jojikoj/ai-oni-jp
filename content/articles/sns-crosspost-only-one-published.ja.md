@@ -6,13 +6,13 @@ order: -20261113
 title: 「全部のSNSに出したよな？」と聞いたら、出ていたのは一つだけだった
 author: 中島高次
 excerpt: AIに任せた毎日の動画公開は、前日分が動画サイトにしか出ていなかった。出し直しでは、「投稿しました」の扱いなのに出ていないSNSもあった。公開の数分後に、SNSごとのプロフィールを開いて確かめるようにした。
-meta_desc: AIによるSNS自動投稿で管理画面は「投稿済み」なのに1媒体しか出ていなかった実体験。動画形式（AV1・Opus）での弾かれ等を受け、公開数分後に各SNSの公開ページで確認する手順を紹介します。
+meta_desc: AIに任せたSNS自動投稿で、前日分が動画サイトにしか出ていなかった実体験。出し直しでは「投稿しました」の扱いなのに出ていないSNSもありました。公開の数分後に各SNSの公開ページで確かめる手順を紹介します。
 seo_title: SNS自動投稿をAIに任せたときの公開確認方法｜投稿済み表示の罠
 image_prompt: Bright natural-light photo of a Japanese person at a wooden desk holding a smartphone in one hand and a pen over a paper checklist in the other, seen from behind the shoulder so the screen is not visible, face not shown, a laptop closed nearby, warm afternoon office, no text, no logos
 related: ai-left-windows-open ai-failure-cases-own
 updated: 2026-12-30
 ---
-**SNSの自動投稿をAIに任せたら、投稿ツールの「投稿済み」表示ではなく、公開の数分後に各SNSのプロフィール画面を開いて実際に並んでいるかを確認します。** 当社では動画サイトにだけ公開されて他のSNSに1本も出ていなかった日や、短文SNSで動画の保存方式（AV1・Opus）が弾かれて「投稿済み」のまま非公開になっていた例が起きました。
+**SNSの自動投稿をAIに任せたら、投稿ツールの「投稿済み」表示ではなく、公開の数分後に各SNSのプロフィール画面を開いて実際に並んでいるかを確認します。** 当社では、前日分の動画が動画サイトにだけ公開され、ほかのSNSには1本も出ていないことがありました。出し直しでは、短文のSNSが動画の保存方式（AV1・Opus）を受け付けず、「投稿しました」の扱いなのに出ていませんでした。
 
 その日の昼前、私はAIにこの先しばらくの動画の公開予定を渡し、一言だけ付け足した。「全部のSNSに出すんだぞ。忘れるなよ」。そして「昨日の分も、もちろん全部に出てるよな？」と聞いた。聞き方からして、私は「はい」しか想定していなかった。
 
