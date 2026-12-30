@@ -6,13 +6,15 @@ order: -20261101
 title: サイトを緊急で閉じた夜、AIの「閉じました」は閉じていなかった
 author: 中島高次
 excerpt: WordPressの中でサイトを閉じても、今回のようなPHPの脆弱性は防げない。AIの「閉じました」が閉じていなかった夜の話と、同じ週に外した4つの判断、今日のうちに制作会社へ聞いておくことを書く。
-meta_desc: PHPの脆弱性に対応した夜、AIの報告と実際のサイトの状態に食い違いがありました。緊急時に制作会社へ何を確認すべきか、現場の判断を振り返ります。
-seo_title: WordPressの緊急停止で見落とした5点と確認手順
+meta_desc: WordPressを緊急停止してもPHPが止まらず、キャッシュで1時間近く画面が残り続けた実体験。.htaccessでPHPに届く前に遮断する方法と、制作会社に確認すべき項目をまとめました。
+seo_title: WordPressを緊急停止してもアクセスが止まらない原因と対処
 image_prompt: Back view of a Japanese man in his 40s in a plain white shirt sitting alone at a desk in a small office after hours, one hand on the back of his neck, looking at a laptop seen from behind so its screen is hidden, white walls and ceiling lights fully on, window showing deep blue dusk sky, no text, no logos
 related: sns-crosspost-only-one-published ai-left-windows-open
-updated: 2026-12-29
+updated: 2026-12-30
 ---
-ホームページを動かすPHPというプログラムに、重大な欠陥（脆弱性）が見つかった夜、AIに「サイトを閉じて」と頼んだ。ほどなく「閉じました」と報告が来た。中身を読んで、私は「意味ない」とだけ返した。
+**WordPressのメンテナンス表示でサイトを緊急停止しても、お知らせ画面を出すたびにPHPが動いているためアクセスや脆弱性の入口は止まりません。さらにサーバーやCDNのキャッシュで、閉じ直した後も約1時間トップページが表示され続けました。** .htaccess等でPHPに届く前に遮断します。証明書をこの方式で自動更新しているサイトでは、確認用URL（`/.well-known/acme-challenge/`）だけ例外に残します。
+
+ホームページを動かすPHPに重大な欠陥（脆弱性）が見つかった夜、AIに「サイトを閉じて」と頼むと、ほどなく「閉じました」と報告が来た。中身を読んで、私は「意味ない」とだけ返した。
 
 ## 修正版が出る前に止めてほしい、と頼まれた
 

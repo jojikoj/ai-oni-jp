@@ -28,7 +28,7 @@
 .choice-tools div+div {margin-top:4px;color:var(--muted);font-size:.8rem}
 .choice-tools label:not(.compare-vh) {display:inline-flex;gap:6px;align-items:center;min-height:42px;white-space:nowrap;cursor:pointer}
 .choice-tools [type=checkbox] {width:17px;height:17px;accent-color:var(--key);margin:0}
-.choice-tools button,.case-step button,.back-question,.copy-case,#compare-blank button {color:var(--key);font-weight:650;min-height:32px}
+.choice-tools button,.case-step button,.back-question,.copy-case,#compare-blank button {color:var(--key);font-weight:650;min-height:44px;display:inline-flex;align-items:center}
 .choice-tools button:hover,.copy-case:hover,.back-question:hover,.case-step button:hover {text-decoration:underline}
 .case-list {max-height:clamp(255px,calc(100dvh - 268px),552px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
 .case-list a {position:relative;display:grid;grid-template-columns:2.4rem minmax(0,1fr);gap:8px;align-items:baseline;border-bottom:1px solid #e0e7f1;line-height:1.5;padding:13px 13px 13px 16px;font-size:.905rem;font-weight:570;overflow-wrap:anywhere}

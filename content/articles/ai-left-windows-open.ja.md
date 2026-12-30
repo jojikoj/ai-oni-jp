@@ -10,7 +10,7 @@ meta_desc: AIが作業用のパソコンにログイン画面を残していた�
 seo_title: AIのブラウザ操作後に画面が残る原因と確認方法
 image_prompt: Bright office desk with a compact desktop computer and monitor seen from behind at an angle so the screen is not visible, a Japanese person's hand resting on a keyboard, coffee mug and notebook nearby, morning daylight, realistic photo, no faces, no text, no logos
 related: toe-handoff-board sns-crosspost-only-one-published
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 朝、事務所の作業用パソコンの前に座ると、AIのチャットサービスのログイン画面が開いていた。私は開いていない。思わずAIに打ち込んだ。「いま立ち上がってるこれ、誰が開いた」
 
@@ -84,6 +84,12 @@ AIにパソコンの画面操作をさせている会社、あるいは制作会
 それから、ブラウザが「閉じても閉じない」ときは、壊れたと決めつける前に、同じブラウザがいくつ動いているかを見てみるといい。私のように、ちゃんと閉じていくものに向かって怒らずに済む。
 
 散らかしたのはAIで、散らかしてよい場所を決めていなかったのは私だった。
+
+## まとめ {#summary}
+
+- 朝のパソコンに見覚えのないログイン画面が残っていたのは、前の日にAIが提案書づくりの途中で別手段に切り替え、開いたタブを閉じずに進んだためだった
+- 「ブラウザを終了してもまた出てくる」ように見えたのは、AIがサイトごとにブラウザを3つ別々に立ち上げていたためで、1回の操作で手前の1つずつ正常に閉じていた
+- 人が使うブラウザとAIが使うブラウザを分け、作業終了時に「開いた画面・閉じた画面・残した画面とその理由」を報告させる形に整えた
 
 ---
 

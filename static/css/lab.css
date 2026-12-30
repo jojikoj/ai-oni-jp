@@ -7,7 +7,7 @@
 .steps li::before {counter-increment:step;content:counter(step);display:grid;place-items:center;background:var(--ink);color:white;border-radius:50%;font:700 .85rem/1 var(--font);width:24px;height:24px}
 .choose-lab {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
 @media(min-width:1390px) {.choose-lab {grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}
-.ledger-link,.ledger-sheet a {display:inline-block;color:var(--key);text-decoration:underline;text-underline-offset:4px;font-size:.92rem;font-weight:700;line-height:1.72}
+.ledger-link,.ledger-sheet a {display:inline-flex;align-items:center;min-height:44px;color:var(--key);text-decoration:underline;text-underline-offset:4px;font-size:.92rem;font-weight:700;line-height:1.72}
 .ledger-link {padding:8px 0}
 .ledger-sheet img {display:block;width:100%;height:auto;border:1px solid var(--line);margin-bottom:14px}
 .test-input .ledger-sample {margin:18px 0 0}
@@ -35,7 +35,7 @@
 .trial-top,.variant-head,.lab-jumps {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .trial-top {align-items:flex-end}
 .trial-top .micro {margin-bottom:5px}
-.trial-top a,.lab-jumps a {font-size:.93rem;flex-shrink:0}
+.trial-top a,.lab-jumps a {font-size:.93rem;flex-shrink:0;min-height:44px;display:inline-flex;align-items:center}
 .trial h2,.lab-method h2 {font:900 clamp(1.6rem,2.22vw,2.18rem)/1.4 var(--font-display)}
 .trial>p {font-size:1.02rem;line-height:1.84;margin:11px 0 22px;max-width:860px;color:#344056}
 .trial h3 {font-size:1.13rem;line-height:1.5;font-weight:750}
@@ -45,9 +45,9 @@
 .test-source>p,.test-input>p,.figures p {color:#485672;font-size:.92rem;line-height:1.75;margin:8px 0 16px}
 .text-variant {border:1px solid var(--line-strong);border-radius:7px;padding:13px 16px;background:#fff}
 .text-variant+.text-variant {margin-top:12px}
-.variant-head .quiet {font-size:.84rem;min-height:38px;padding:7px 15px;border:1px solid var(--key);color:var(--key)}
+.variant-head .quiet {font-size:.84rem;min-height:44px;padding:7px 15px;border:1px solid var(--key);color:var(--key)}
 .variant-head .quiet:hover {background:var(--pale)}
-.text-variant summary {padding:4px 0;color:#475674;font-size:.9rem;line-height:1.45}
+.text-variant summary {padding:10px 0;min-height:44px;color:#475674;font-size:.9rem;line-height:1.45}
 .text-variant summary:hover,.solutions summary:hover {color:var(--key)}
 .text-variant pre {white-space:pre-wrap;overflow-wrap:anywhere;font:normal .89rem/1.85 var(--font);max-height:350px;overflow-y:auto;border-block:1px solid var(--line-strong);padding-block:12px}
 .text-variant a {font-size:.875rem}
@@ -88,7 +88,8 @@
 .outcome>a {line-height:1.82;font-size:.96rem}
 .outcome .by-question {display:block;width:fit-content;margin-top:14px}
 .score dd a {color:var(--key);font-weight:bold;text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:6px 0}
-.downloads {border-top:1px solid var(--line-strong);margin-top:22px;padding-top:15px;display:flex;flex-wrap:wrap;gap:12px 16px;font-size:.87rem}
+.downloads {border-top:1px solid var(--line-strong);margin-top:22px;padding-top:15px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.87rem}
+.downloads a {display:inline-flex;align-items:center;min-height:44px}
 .downloads a[download]::before {content:"↓";margin-right:4px}
 .lab-jumps {justify-content:flex-end;gap:20px;flex-wrap:wrap;margin-top:30px}
 .lab-method {border-top:3px solid var(--ink);padding:32px 0 64px}
@@ -197,5 +198,5 @@
   .score dl>div,.pair-totals,.pair-values,.pair-all tr {break-inside:avoid}
 }
 .lab-paper {margin:16px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:20px;row-gap:5px;scroll-margin-top:76px;padding:13px 0;border-block:1px solid var(--line-strong)}
-.lab-paper a {font-size:.98rem;color:var(--key);font-weight:650;line-height:1.75;text-decoration:underline;text-underline-offset:4px}
+.lab-paper a {display:inline-flex;align-items:center;min-height:44px;font-size:.98rem;color:var(--key);font-weight:650;line-height:1.75;text-decoration:underline;text-underline-offset:4px}
 .lab-paper p {font-size:.88rem;color:var(--muted);line-height:1.73;margin:0;flex:1 1 300px}

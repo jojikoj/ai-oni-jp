@@ -78,7 +78,7 @@ STRINGS = {
 
     "contact.title": {"ja": "お問い合わせ", "en": "Contact"},
     "contact.subtitle": {
-        "ja": "下記フォームよりお送りください。通常2営業日以内にご返信します。",
+        "ja": "AI導入や業務自動化の相談、AI検索（AEO）の確認依頼、記事内容の訂正・情報提供を下記フォームより受け付けています。通常2営業日以内にご返信します。",
         "en": "Send us a message below. We usually reply within two business days."},
     "contact.send": {"ja": "メールを作成", "en": "Compose email"},
     "contact.direct": {"ja": "直接ご連絡", "en": "Direct contact"},
@@ -161,7 +161,7 @@ STRINGS = {
     "nav.search": {"ja": "検索", "en": "Search"},
 
     "search.title": {"ja": "サイト内検索", "en": "Search"},
-    "search.subtitle": {"ja": "記事の本文、確認問題、無料ツール、よくある質問を検索できます。",
+    "search.subtitle": {"ja": "記事の本文、実務テスト56問の解説、確認問題、無料ツールや点検表、よくある質問を検索できます。",
                         "en": "Search across news, research, and field notes."},
     "search.placeholder": {"ja": "例　見積もり　チタン",
                            "en": "Type a keyword (e.g. RAG, GPT, agents)"},

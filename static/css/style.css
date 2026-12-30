@@ -42,7 +42,7 @@
   --teal-soft: #e2f7f3;
   --amber: #b4761a;
   --amber-soft: #fdf2dd;
-  --rose: #d0455e;
+  --rose: #ba2946;
   --rose-soft: #fdeaee;
 
   /* 形状 */
@@ -343,7 +343,7 @@ h1, h2, h3, h4 {
 /* 見た目はそのまま。要素だけ h4 から h3 に変えた（2026-08-01）。
    本文の最後が h2 なので、その直後に h4 が来ると読み上げで階層が飛ぶ。 */
 .footer-col h4, .footer-head {
-  font-size: .74rem; text-transform: uppercase; letter-spacing: .09em;
+  font-family: var(--font); font-size: .74rem; text-transform: uppercase; letter-spacing: .09em;
   color: var(--text-3); margin: 0 0 13px; font-weight: 700;
 }
 .footer-col a { display: block; color: var(--text-2); font-size: .9rem; padding: 4px 0; transition: color .18s; }
@@ -1292,7 +1292,7 @@ a.tag-hash:hover { color: var(--accent-ink); text-decoration: underline; }
 .svc-main {
   display: flex; align-items: center; justify-content: space-between; gap: 32px;
   padding: 38px 40px;
-  background: linear-gradient(120deg, var(--accent) 0%, var(--accent-ink) 100%);
+  background: linear-gradient(120deg, #c20a5a 0%, var(--accent-ink) 100%);
   border: 1px solid var(--accent-ink);
   border-radius: var(--r-lg);
   box-shadow: 0 10px 30px rgba(221,15,104,.22);
@@ -1303,10 +1303,10 @@ a.tag-hash:hover { color: var(--accent-ink); text-decoration: underline; }
 .svc-main-body { display: flex; flex-direction: column; gap: 9px; }
 .svc-eyebrow {
   font-family: var(--mono); font-size: .7rem; letter-spacing: .16em;
-  color: rgba(255,255,255,.82); font-weight: 700; text-transform: uppercase;
+  color: rgba(255,255,255,.94); font-weight: 700; text-transform: uppercase;
 }
 .svc-title { font-size: clamp(1.4rem, 2.6vw, 1.85rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
-.svc-desc { font-size: .92rem; color: rgba(255,255,255,.9); line-height: 1.8; max-width: 62ch; }
+.svc-desc { font-size: .92rem; color: rgba(255,255,255,.96); line-height: 1.8; max-width: 62ch; }
 .svc-main-cta {
   flex-shrink: 0; font-size: .95rem; font-weight: 800; color: var(--accent-ink);
   background: #fff; padding: 15px 26px; border-radius: var(--r-sm);
@@ -1786,8 +1786,8 @@ h1, h2, h3 {
 
 /* 編集部の比較表をスマートフォンで1行ずつ読む。列見出しは読み上げ用にも残す。 */
 @media (max-width: 640px) {
-  .prose.editorial table { overflow: visible; width: 100%; display: block; font-size: .94rem; line-height: 1.65; }
-  .prose.editorial thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .prose.editorial table { position: relative; overflow: visible; width: 100%; display: block; font-size: .94rem; line-height: 1.65; }
+  .prose.editorial thead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .prose.editorial tbody { display: grid; gap: 14px; }
   .prose.editorial tr { display: block; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .prose.editorial td { min-width: 0; padding: 9px 13px; border: 0; display: block; overflow-wrap: anywhere; }
