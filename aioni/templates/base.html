@@ -245,13 +245,13 @@
           <p class="footer-desc">{{ t('footer.desc') }}</p>
         </div>
         <div class="footer-col">
-          <h3 class="footer-head">{{ t('nav.group_practice') }}</h3>
+          <h2 class="footer-head">{{ t('nav.group_practice') }}</h2>
           {% for c in article_categories %}
           <a href="{{ rel }}{{ c.id }}/">{{ c.name }}</a>
           {% endfor %}
         </div>
         <div class="footer-col">
-          <h3 class="footer-head">記事</h3>
+          <h2 class="footer-head">記事</h2>
           <a href="{{ rel }}articles/">{{ t('nav.articles') }}</a>
           <a href="{{ rel }}lab/">実務テスト56問</a>
           <a href="{{ rel }}lab/results/">56問の回答比較</a>
@@ -261,7 +261,7 @@
           <a href="{{ site_base_url }}/feed.xml">RSS</a>
         </div>
         <div class="footer-col">
-          <h3 class="footer-head">{{ t('footer.company') }}</h3>
+          <h2 class="footer-head">{{ t('footer.company') }}</h2>
           <a href="{{ rel }}about/">{{ t('about.title') }}</a>
           <a href="{{ rel }}faq/">{{ t('nav.faq') }}</a>
           {% if lang == 'ja' %}<a href="{{ rel }}check/">{{ t('nav.check') }}</a>{% endif %}
@@ -276,7 +276,7 @@
         #}
         {% if lang == 'ja' %}
         <div class="footer-col">
-          <h3 class="footer-head">{{ t('footer.network') }}</h3>
+          <h2 class="footer-head">{{ t('footer.network') }}</h2>
           <a href="https://gtoe.info/" rel="noopener" target="_blank">株式会社TOE</a>
         </div>
         {% endif %}

@@ -38,7 +38,7 @@
 #mailbox #mb-copied,#mailbox #mb-status{font-size:14px;font-weight:700;color:#0a6047}
 #mailbox .mb-files{margin-top:16px;border-top:1px solid #bdcce0;padding-top:10px}
 #mailbox .mb-files>a{display:inline-block}
-#mailbox .mb-files summary{background:none;border:none;padding:6px 0;margin:0;color:#324362;min-height:38px}
+#mailbox .mb-files summary{background:none;border:none;padding:10px 0;margin:0;color:#324362;min-height:44px}
 #mailbox .mb-files ul{list-style:disc outside;padding-left:1.2em}
 #mailbox .mb-files li{list-style:disc outside;margin:4px 0}
 #mailbox .mb-files li a{display:inline-block;font-size:14px;line-height:1.5}

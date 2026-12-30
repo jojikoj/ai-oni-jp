@@ -1400,7 +1400,7 @@ class Builder:
                        for a in articles_ja if a.get("date")}
         newest_date = max(art_lastmod.values(), default=self.now.date().isoformat())
         # 固定ページは内容を更新した日を使う。日次の新しい記事には連動させない。
-        art_lastmod.update({"roi/": "2026-12-30", "contact/": "2026-12-29",
+        art_lastmod.update({"roi/": "2026-12-30", "contact/": "2026-12-30",
                             "lab/": "2026-12-30", "lab/results/": "2026-12-30", "pilot/": "2026-12-29", "about/": "2026-12-29",
                             "faq/": "2026-12-30", "check/": "2026-12-29"})
         for l, paths in sitemap_paths.items():

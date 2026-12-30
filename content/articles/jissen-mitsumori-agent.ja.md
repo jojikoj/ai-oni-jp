@@ -6,13 +6,15 @@ hero: article-jissen-mitsumori-agent.jpg
 title: 見積依頼メールをAIで仕分けたら、模擬10件のうち7件で返信案を作れた
 author: 中島高次
 excerpt: 板金加工の架空の見積依頼10通で、返信の下書きは7件、残る3件は人が判断。チタン合金をアルミと誤判定した原因は、材質記号の一部だけを拾うルールでした。送信はしていません。
-updated: 2026-12-29
+updated: 2026-12-30
 image_prompt: A Japanese factory office worker in work clothes checking emails on a desktop PC at a metal fabrication workshop office, printed drawings and metal parts on the desk, natural daylight from a window, realistic documentary photograph, professional photograph
-seo_title: 製造業の見積依頼メールをAIで仕分け｜模擬10件の検証
-meta_desc: 見積依頼メールの仕分けでTi-6Al-4Vをアルミと判定した理由と修正方法。架空の10件で返信案7件、人の確認3件。AIの読み取りと設備表による判断を分けて検証しました。
+seo_title: 見積依頼メールの仕分けをAIに自動化する注意点｜模擬10件の検証
+meta_desc: 見積依頼メールの仕分けをAIに自動化する注意点を架空10件で検証。材質記号の誤判定でチタンをアルミ扱いした実例から、読み取り・返信案はAI、受注可否は設備表ルールに分ける設計を公開します。
 related: ai-failure-cases-own batch-414-failure
 ---
-## <span id="73"></span>返信案7件の内訳と、判断を人に戻した3件 {#_1}
+**見積依頼メールの仕分けをAIに自動化するなら、メールの読み取りと返信の下書きまでをAIに任せ、受注できるかどうかの判断は設備表などのルールに分けます。** 板金加工を想定した当社の模擬10件の実験では、材質の判定ルールを直した後に下書き7件・人手確認3件を処理でき（失敗0件、所要7分37秒）、受注可否の判定にはAIを一度も使いませんでした。
+
+## <span id="73"></span>模擬10件で返信案7件、人への確認3件の内訳 {#_1}
 
 板金加工会社を想定し、架空の設備表・過去案件・メールを使ってAIエージェントを試しました。実際の取引先への送信はありません。以下は材質の判定ルールを修正した後、同じ10件を流し直した再テストの結果です。**10件のうち7件は返信の下書きを作れ、3件は人間に回り、処理の失敗は0件。所要時間は7分37秒**でした。そして**受注できるかどうかの判断には、AIを一度も使っていません**。
 
