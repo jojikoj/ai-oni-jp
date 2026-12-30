@@ -82,6 +82,7 @@ DETAILS = {
     "deepseek-drawer-handle-search": ("factory", "交換部品の選定", "画像検索 部品 調達 取手 ピッチ"),
     "chatgpt-mac-chart-check": ("office", "グラフの検算", "グラフ 集計 Excel 棒グラフ チャットGPT"),
     "astra-video-error-log": ("web office", "不具合の報告", "フォーム 動画 エラー チャットGPT"),
+    "claude-cloud-files-check": ("office work", "障害後のファイル確認", "クロード Claude Cowork 障害 不具合 ファイル 破損 欠け 消えた セッション 12月27日 納品予定 照合 控え"),
     "devin-reject-file-edits": ("web work", "修正の取り消し", "原稿 編集 変更 差分 比較"),
     "ad-results-per-cost-not-timing": ("web", "広告の費用対効果", "申込 広告 営業 集客 CPA 提案書 マーケティング 計算機 獲得単価 成約率 AI料金 手直し 人件費"),
     "sns-crosspost-only-one-published": ("web work", "SNS投稿の確認", "広報 自動投稿 予約投稿"),
