@@ -30,7 +30,7 @@
       <figure class="reading-figure">
         {{ photo(article,asset,true,true) }}
         {% if article.hero_credit %}
-        <figcaption>{% if article.hero_source and article.hero_source.startswith('https://') %}写真　<a href="{{ article.hero_source }}" target="_blank" rel="noopener">{{ article.hero_credit }}</a>／Pexels{% else %}イラスト　{{ article.hero_credit }}{% endif %}</figcaption>
+        <figcaption>{% if article.hero_source and article.hero_source.startswith('https://') %}写真　<a href="{{ article.hero_source }}" target="_blank" rel="noopener">{{ article.hero_credit }}</a>{% if 'commons.wikimedia.org' in article.hero_source %}／Wikimedia Commons{% elif 'pexels.com' in article.hero_source %}／Pexels{% endif %}{% else %}イラスト　{{ article.hero_credit }}{% endif %}</figcaption>
         {% endif %}
       </figure>
       {% endif %}

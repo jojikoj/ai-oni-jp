@@ -96,6 +96,7 @@ DETAILS = {
     "ai-left-windows-open": ("work", "残った画面の確認", "AIエージェント ブラウザ 自動操作 後片付け"),
     "monitoring-old-browser": ("work web", "自動点検の見直し", "ブラウザ 通知 監視 エラー"),
     "gemini-flash-price-january": ("office work", "API料金の値上げ", "Gemini API 料金 値上げ 2027年1月1日 Flash gemini-2.5-pro gemini-3.8-flash トークン 単価 自動化 Batch Flex 月額 上限 ジェミニ"),
+    "claude-ios-purchase-delay": ("office work", "アプリ課金の確認", "Claude クロード iPhone iPad iOS App Store Apple 購入 課金 復元 Restore purchases 無料プランのまま 二重 返金 解約 領収書 立て替え 障害 2027年1月1日"),
 }
 # 事例や検証で単位と母数を落とさない。今後の日次記事には原稿の題名を使う。
 def enrich(articles: list[dict]) -> None:
